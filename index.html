@@ -542,6 +542,20 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 @media(max-height:480px) and (min-width:601px){.tutorial-body{padding:9px;gap:10px}.tutorial-portrait{max-width:225px}.tutorial-header,.tutorial-footer{padding:6px 10px}.tutorial-steps li{padding:5px 8px}}
 
 </style>
+<!-- PV Game PWA v1: recursos de instalação -->
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/pv-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="theme-color" content="#061442">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PV Game">
+<style id="pvPwaStyles">
+#pvInstall{position:absolute;z-index:3;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 52px);background:#14253aee;color:#ffe5a1;border:2px solid #d7b963;border-radius:5px;font-weight:800;box-shadow:0 3px 0 #131a22;min-height:44px;max-width:calc(100% - 20px);padding:8px 12px}
+#pvInstall:hover{background:#263a53}
+#pvInstallHint{position:absolute;z-index:5;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 105px);max-width:min(310px,calc(100% - 20px));margin:0;padding:12px;color:#fff1ca;background:#14253af5;border:1px solid #d7b963;border-radius:5px;font-size:.9rem;box-shadow:0 4px 12px #0008}
+#pvInstall[hidden],#pvInstallHint[hidden]{display:none!important}
+</style>
+<script defer src="./pv-install.js"></script>
 </head>
 <body>
 <section id="gameCover" class="game-cover" aria-label="Capa oficial do PV Game">
@@ -551,6 +565,8 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </picture>
 <button id="coverFullscreen" class="cover-fullscreen" type="button" aria-pressed="false">Tela cheia</button>
 <p id="coverFullscreenNote" class="cover-fullscreen-note" role="status" hidden></p>
+<button id="pvInstall" type="button" hidden aria-describedby="pvInstallHint">⬇ Instalar aplicativo</button>
+<p id="pvInstallHint" role="status" hidden></p>
 <button id="coverEnter" class="cover-enter" type="button">Entrar / Primeiro acesso <span aria-hidden="true">➜</span></button>
 </section>
 <section id="opening" class="opening" aria-label="Abertura de Projeto de Vida — O Jogo" hidden>
