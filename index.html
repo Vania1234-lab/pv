@@ -456,6 +456,41 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
   #modal.house-expanded[data-house-section="house"] .house-camera-controls{background:#20352de8;border-radius:3px}
 }
 
+
+/* HUD de jogo: informações permanentes e controles reposicionáveis. */
+.hud-wallet{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;padding:6px 10px;min-height:43px;background:#24362aef;color:#ffe6a0;border:2px solid #c9a15a;border-radius:4px;box-shadow:inset 0 2px #ffffff19,0 3px 0 #17261e,0 4px 11px #0006;font:800 clamp(.81rem,3.5vw,1.1rem)/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;user-select:none;pointer-events:auto}
+.hud-wallet .hud-coin{font-size:1.15rem;flex:none}.hud-wallet .hud-unit{font-size:.7em;font-weight:700}
+.map-wallet{position:absolute;z-index:5;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%)}
+.map-bill-alert{width:54px;height:49px;min-height:49px;padding:5px;justify-content:center;max-width:none;border:2px solid #c9a15a;border-radius:4px;background:#263a2dee;box-shadow:0 3px #14261c,0 4px 9px #0007}
+.map-bill-alert .bill-icon{font-size:1.65rem;line-height:1}
+.map-bill-alert .bill-copy{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.bill-count{position:absolute;top:-6px;right:-5px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;line-height:1;border:1px solid #fff0c6;background:#b84135;color:white;border-radius:50%;font-size:.7rem;font-weight:900}
+.map-bill-alert[data-pending=true] .bill-icon{animation:mail-pulse 1.5s ease-in-out infinite}
+@keyframes mail-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.88)}}
+@media(prefers-reduced-motion:reduce){.map-bill-alert[data-pending=true] .bill-icon{animation:none}}
+.map-exit{position:absolute;z-index:4;bottom:max(12px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right));background:#8b4037;color:#fff2d2;border:2px solid #e1b176;border-radius:4px;font-weight:800;box-shadow:0 3px #4b2823,0 3px 10px #0008;padding:7px 11px}
+.map-exit:hover{background:#aa5545}
+#menuModal .menu-head{display:grid;grid-template-columns:1fr auto 1fr}
+#menuModal .menu-head-actions{justify-self:end}
+#menuModal .menu-profile{grid-template-columns:auto minmax(0,1fr)}
+#menuModal .menu-footer{position:sticky;bottom:0;z-index:4;display:flex;justify-content:flex-end;padding:8px 12px;background:#20352d;border-top:2px solid #b88d48}
+#menuModal .menu-footer #switch{background:#a7493d;color:#fff1d0;border:2px solid #572d23;box-shadow:inset 0 2px #d67c65,0 2px #11261e}
+#menuModal .menu-footer #switch:hover{background:#b9594a}
+#modal .dialog-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+#modal .dialog-head #close{justify-self:end}
+#modal .dialog-head #dialogTitle{overflow-wrap:anywhere;min-width:0}
+.joystick-grip{position:absolute;top:-14px;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:42px;height:28px;min-height:28px;padding:0;background:#33483ceF;color:#ffedb5;border:2px solid #d7b56f;border-radius:5px;box-shadow:0 2px 4px #0008;line-height:1;font-size:17px;cursor:grab;touch-action:none;z-index:2}
+.joystick-grip:hover,.joystick.repositioning .joystick-grip{background:#53674b;color:#fff6d5}
+.joystick.repositioning,.joystick.repositioning .joystick-grip{cursor:grabbing}
+@media(max-width:600px){#menuModal .menu-head{grid-template-columns:1fr auto;gap:6px}#menuModal .menu-head-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;width:100%}.hud-wallet{padding:5px 7px}.map-menu{min-width:68px;padding:7px 8px;gap:4px}.map-menu b{font-size:.75rem}}
+@media(max-width:360px){.map-menu b{display:none}.map-menu{min-width:43px}.hud-wallet{gap:3px;padding:4px 6px}.hud-wallet .hud-unit{font-size:.65em}.map-bill-alert{width:46px}}
+@media(max-width:850px),(max-height:480px),(pointer:coarse){
+ #modal.house-expanded[data-house-section="house"] .dialog-head{left:8px;right:8px;width:auto;grid-template-columns:1fr auto 1fr;pointer-events:none}
+ #modal.house-expanded[data-house-section="house"] .dialog-head #close{grid-column:1;grid-row:1;justify-self:start;pointer-events:auto}
+ #modal.house-expanded[data-house-section="house"] .dialog-head .hud-wallet{grid-column:2;grid-row:1;pointer-events:auto}
+ #modal.house-expanded[data-house-section="house"] .house-screen-nav,#modal.house-expanded[data-house-section="house"] .house-visit-actions{top:max(60px,calc(env(safe-area-inset-top) + 52px))}
+}
+
 </style>
 </head>
 <body>
@@ -573,8 +608,10 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <div id="joystick" class="joystick" role="group" aria-label="Controle analógico de movimento" hidden>
 <span class="joystick-knob" aria-hidden="true"></span>
 </div>
+<div id="mapWallet" class="hud-wallet map-wallet" aria-label="Saldo em Merit Coins" hidden><span class="hud-coin" aria-hidden="true">🪙</span><span data-live-coins aria-live="polite">0</span><span class="hud-unit">MC</span></div>
+<button id="mapExit" type="button" class="map-exit" hidden>Sair do jogo</button>
 <button id="mapEnter" class="map-enter primary" type="button" hidden>Entrar</button>
-<button id="billAlert" class="map-bill-alert" type="button" aria-haspopup="dialog" aria-label="Consultar contas da casa no Banco" hidden><span class="bill-icon" id="billAlertIcon" aria-hidden="true">🧾</span><span class="bill-copy" aria-live="polite"><strong id="billAlertTitle">Contas da casa</strong><small id="billAlertDetail">Consultar no Banco</small></span></button>
+<button id="billAlert" class="map-bill-alert" type="button" aria-haspopup="dialog" aria-label="Consultar contas da casa no Banco" hidden><span class="bill-icon" id="billAlertIcon" aria-hidden="true">📬</span><span id="billAlertCount" class="bill-count" aria-hidden="true" hidden></span><span class="bill-copy" aria-live="polite"><strong id="billAlertTitle">Contas da casa</strong><small id="billAlertDetail">Consultar no Banco</small></span></button>
 <button id="guide" class="map-menu" type="button" aria-label="Menu da vila" aria-haspopup="dialog" hidden><span aria-hidden="true">☰</span><b>Menu</b></button>
 </div>
 </div>
@@ -588,12 +625,12 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <p class="notice" id="storageNotice" role="status"></p>
 </main>
 <dialog id="menuModal" aria-labelledby="menuTitle">
-<header class="menu-head"><h2 id="menuTitle">Vila Mérit</h2><div class="menu-head-actions"><button id="closeMenu" type="button">← Voltar ao mapa</button><button id="fullscreen" type="button">Tela cheia</button><button id="switch" type="button">Sair do jogo</button></div></header>
+<header class="menu-head"><h2 id="menuTitle">Vila Mérit</h2><div class="hud-wallet" aria-label="Saldo em Merit Coins"><span class="hud-coin" aria-hidden="true">🪙</span><span id="coins" data-live-coins aria-live="polite"></span><span class="hud-unit">MC</span></div><div class="menu-head-actions"><button id="closeMenu" type="button">← Voltar ao mapa</button><button id="fullscreen" type="button">Tela cheia</button></div></header>
 <div class="menu-body">
 <div class="status menu-profile" id="status" hidden>
 <canvas id="menuPortrait" class="menu-portrait" width="96" height="120" aria-label="Seu personagem" role="img"></canvas>
 <div class="menu-player-info"><strong id="menuNickname">Meu personagem</strong><span id="grade" class="badge"></span><small id="menuHomeStatus"></small></div>
-<div class="menu-wallet"><small>🪙 Seu saldo</small><span id="coins" class="badge price" aria-live="polite"></span><small>Merit Coins</small></div>
+
 </div>
 <section class="menu-goal"><div><h3>🎯 Próximo passo</h3><p id="menuGoal" aria-live="polite"></p></div><button id="menuGoalAction" type="button">Ir agora →</button></section>
 <div class="menu-section-heading"><h3>Explore a vila</h3></div>
@@ -608,13 +645,14 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <button id="follow" type="button" aria-pressed="true">Seguir personagem</button>
 <button id="overview" type="button">Ver vila toda</button>
 </div>
-<p class="guide-note">Use a alavanca, as setas ou WASD para andar. Arraste o mapa para explorar e use a pinça ou a roda do mouse para ajustar o zoom.</p>
+<p class="guide-note">Use a alavanca, as setas ou WASD para andar. Segure e arraste a aba ⠿ da alavanca para mudar sua posição. Arraste o mapa para explorar e use a pinça ou a roda do mouse para ajustar o zoom.</p>
 </details>
 <p id="menuNotice" class="guide-note" role="status" hidden></p>
 </div>
+<footer class="menu-footer"><button id="switch" type="button">Sair do jogo</button></footer>
 </dialog>
 <dialog id="modal" aria-labelledby="dialogTitle">
-<header class="dialog-head"><h2 id="dialogTitle"></h2><button id="close" aria-label="Voltar para a vila">Voltar</button></header>
+<header class="dialog-head"><h2 id="dialogTitle"></h2><div class="hud-wallet" aria-label="Saldo em Merit Coins"><span class="hud-coin" aria-hidden="true">🪙</span><span data-live-coins aria-live="polite">0</span><span class="hud-unit">MC</span></div><button id="close" aria-label="Voltar para a vila">Voltar</button></header>
 <div id="content"></div>
 </dialog>
 <script>
@@ -1353,6 +1391,8 @@ function update() {
   const state = player();
   byId('game').classList.toggle('playing',!!state);
   guide.hidden = !state;
+  byId("mapWallet").hidden = !state;
+  byId("mapExit").hidden = !state;
   billAlert.hidden = !state?.rented;
   joystick.hidden = !state;
   updateMapEntrance();
@@ -1365,7 +1405,8 @@ function update() {
   }
   if (!state) return;
   byId('grade').textContent = progress.grade + 'º ano';
-  byId('coins').textContent = new Intl.NumberFormat('pt-BR').format(state.coins);
+  const formattedCoins = new Intl.NumberFormat('pt-BR').format(state.coins);
+  for(const badge of document.querySelectorAll('[data-live-coins]')) if(badge.textContent!==formattedCoins) badge.textContent=formattedCoins;
   byId('menuNickname').textContent=avatarName.textContent||'Meu personagem';
   const ownedCount=products.filter(product=>state.items[product.id]).length;
   byId('menuHomeStatus').textContent=state.rented?ownedCount+' de '+products.length+' itens na casa':'Casa ainda não alugada';
@@ -1734,25 +1775,31 @@ const BILL_ALERT_SOON=48*60*60*1000;
 function describeBillAlert(bills,now=Date.now()){
  const pending=bills.filter(b=>!b.paid_at);
  const overdue=pending.filter(b=>b.overdue);
+ const pendingInfo={pendingCount:pending.length,pendingNames:[...new Set(pending.map(b=>b.label))].join(', ')};
  const soon=pending.filter(b=>!b.overdue&&new Date(b.due_at).getTime()-now<=BILL_ALERT_SOON);
  const amount=rows=>rows.reduce((sum,b)=>sum+Number(b.amount||0),0);
  const count=(rows,singular,plural)=>rows.length+' '+(rows.length===1?singular:plural);
  const coins=rows=>new Intl.NumberFormat('pt-BR').format(amount(rows))+' MC';
- if(overdue.length)return {status:'late',icon:'⚠️',title:count(overdue,'conta atrasada','contas atrasadas'),detail:coins(overdue)+' em atraso · Pagar no Banco'};
- if(soon.length)return {status:'soon',icon:'⏰',title:count(soon,'conta vence em breve','contas vencem em breve'),detail:coins(soon)+' · Vencem em até 48h'};
- if(!pending.length)return {status:'paid',icon:'✓',title:'Contas em dia',detail:'Consultar no Banco'};
+ if(overdue.length)return {...pendingInfo,status:'late',icon:'⚠️',title:count(overdue,'conta atrasada','contas atrasadas'),detail:coins(overdue)+' em atraso · Pagar no Banco'};
+ if(soon.length)return {...pendingInfo,status:'soon',icon:'⏰',title:count(soon,'conta vence em breve','contas vencem em breve'),detail:coins(soon)+' · Vencem em até 48h'};
+ if(!pending.length)return {...pendingInfo,status:'paid',icon:'✓',title:'Contas em dia',detail:'Consultar no Banco'};
  const due=Math.min(...pending.map(b=>new Date(b.due_at).getTime()));
  const days=Math.max(1,Math.ceil((due-now)/86400000));
- return {status:'normal',icon:'🧾',title:'Contas da casa',detail:'Próximo vencimento em '+days+(days===1?' dia':' dias')+' · '+coins(pending)};
+ return {...pendingInfo,status:'normal',icon:'🧾',title:'Contas da casa',detail:'Próximo vencimento em '+days+(days===1?' dia':' dias')+' · '+coins(pending)};
 }
 function paintBillAlert(info){
  if(!player()?.rented){billAlert.hidden=true;return;}
  billAlert.hidden=false;
  billAlert.dataset.status=info.status;
- byId('billAlertIcon').textContent=info.icon;
+ byId('billAlertIcon').textContent=info.pendingCount?'📬':'📪';
+ billAlert.dataset.pending=String(Boolean(info.pendingCount));
+ const count=byId('billAlertCount');
+ count.hidden=!info.pendingCount;
+ count.textContent=info.pendingCount||'';
+ billAlert.title=info.pendingNames ? 'Contas a pagar: '+info.pendingNames : info.title;
  byId('billAlertTitle').textContent=info.title;
  byId('billAlertDetail').textContent=info.detail;
- billAlert.setAttribute('aria-label',info.title+'. '+info.detail+'. Abrir Banco');
+ billAlert.setAttribute('aria-label',info.title+'. '+info.detail+(info.pendingNames?'. '+info.pendingNames:'')+'. Abrir Banco');
 }
 function publishBillAlert(result){
  if(!Array.isArray(result?.bills))return;
@@ -2289,6 +2336,7 @@ function renderHouse(state,visitorTo='') {
     readAnalogStick(houseJoystick,indoorStick,event);
     scheduleWalk();
   }
+  installMovableStick(houseJoystick,view,'casa',()=>indoorStick.pointerId===null&&!pointers.size,walkOptions);
   houseJoystick.addEventListener('pointerdown',event=>{
     event.stopPropagation();
     if (event.button!==0 || indoorStick.pointerId!==null || pointers.size) return;
@@ -2924,16 +2972,21 @@ for (const key of ['school','bank','shop','house','realtor','square']) {
   guideNav.append(nav);
   destinationButtons.push([key,pin],[key,nav]);
 }
-byId('switch').addEventListener('click',async()=>{
+async function exitGame(){
+  if(!confirm('Sair do jogo? Seu progresso ficará salvo.'))return;
+  byId('switch').disabled=byId('mapExit').disabled=true;
   try {
     await api('logout',{});
     location.reload();
   } catch (error) {
-    const notice = byId('menuNotice');
+    const notice = menuModal.open?byId('menuNotice'):byId('storageNotice');
     showError(notice,error);
     notice.hidden = false;
+    byId('switch').disabled=byId('mapExit').disabled=false;
   }
-});
+}
+byId('switch').addEventListener('click',exitGame);
+byId('mapExit').addEventListener('click',exitGame);
 byId('changeCharacter').addEventListener('click',()=>{
   menuModal.close();
   openCharacterPicker();
@@ -2988,6 +3041,66 @@ modal.addEventListener('close',()=>{
   focusDestination?.focus();
   void refreshBillAlert();
 });
+function installMovableStick(control,container,key,canStart,options={}){
+  const grip=block('button','⠿','joystick-grip');
+  grip.type='button';
+  grip.title='Segure e arraste para mover o controle';
+  grip.setAttribute('aria-label','Reposicionar controle; arraste ou use as setas');
+  control.append(grip);
+  const storageKey='pv-joystick-position-v1-'+key;
+  let saved=null,drag=null;
+  try{const v=JSON.parse(localStorage.getItem(storageKey));if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y))saved=v;}catch{}
+  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  function bounds(){
+    const w=control.offsetWidth,h=control.offsetHeight,W=container.clientWidth,H=container.clientHeight;
+    const left=8,top=Math.min(64,Math.max(16,H-h-16));
+    return {left,top,right:Math.max(left,W-w-8),bottom:Math.max(top,H-h-56)};
+  }
+  function apply(){
+    if(!saved||!container.clientWidth||!container.clientHeight||!control.offsetWidth)return;
+    const b=bounds();
+    control.style.left=(b.left+clamp(saved.x,0,1)*(b.right-b.left))+'px';
+    control.style.top=(b.top+clamp(saved.y,0,1)*(b.bottom-b.top))+'px';
+    control.style.right='auto';control.style.bottom='auto';
+  }
+  function place(x,y,persist=false){
+    const b=bounds();
+    saved={x:clamp((x-b.left)/Math.max(1,b.right-b.left),0,1),y:clamp((y-b.top)/Math.max(1,b.bottom-b.top),0,1)};
+    apply();
+    if(persist){try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}}
+  }
+  grip.addEventListener('pointerdown',event=>{
+    event.stopPropagation();event.preventDefault();
+    if(event.button!==0||drag||!canStart())return;
+    const rect=control.getBoundingClientRect();
+    drag={id:event.pointerId,dx:event.clientX-rect.left,dy:event.clientY-rect.top};
+    grip.setPointerCapture(event.pointerId);control.classList.add('repositioning');
+  },options);
+  grip.addEventListener('pointermove',event=>{
+    event.stopPropagation();
+    if(drag?.id!==event.pointerId)return;
+    const rect=container.getBoundingClientRect();
+    place(event.clientX-rect.left-container.clientLeft-drag.dx,event.clientY-rect.top-container.clientTop-drag.dy);
+  },options);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])grip.addEventListener(type,event=>{
+    event.stopPropagation();
+    if(drag?.id!==event.pointerId)return;
+    drag=null;control.classList.remove('repositioning');
+    if(saved){try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}}
+  },options);
+  grip.addEventListener('keydown',event=>{
+    const offsets={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]};
+    if(!offsets[event.key])return;
+    event.preventDefault();event.stopPropagation();
+    const [dx,dy]=offsets[event.key];
+    place(control.offsetLeft+dx,control.offsetTop+dy,true);
+  },options);
+  grip.addEventListener('click',event=>{event.stopPropagation();event.preventDefault();},options);
+  const observer=new ResizeObserver(apply);
+  observer.observe(container);observer.observe(control);
+  options.signal?.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  apply();
+}
 function resetAnalogStick(control,state) {
   const pointerId=state.pointerId;
   if (pointerId===null) return;
@@ -3015,6 +3128,7 @@ function moveStick(event) {
   readAnalogStick(joystick,stick,event);
   if (stick.speed) schedule();
 }
+installMovableStick(joystick,viewport,'vila',()=>canMove()&&stick.pointerId===null&&!mapPointers.size);
 joystick.addEventListener('pointerdown',event=>{
   event.stopPropagation();
   if (!canMove() || event.button!==0 || stick.pointerId!==null || mapPointers.size) return;
@@ -3087,7 +3201,7 @@ function pinchState() {
 }
 viewport.addEventListener('pointerdown',event=>{
   if (!canMove() || stick.pointerId!==null || (event.button!==0 && event.button!==2) || mapPointers.size >= 2) return;
-  if (event.target.closest('button, #joystick')) return;
+  if (event.target.closest('button, #joystick, .hud-wallet')) return;
   const point = mapPoint(event);
   viewport.setPointerCapture(event.pointerId);
   mapPointers.set(event.pointerId,{start:point,point,panOnly:event.button===2});
