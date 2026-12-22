@@ -369,9 +369,11 @@ Gabarito: C</pre>
 </section>
 <section id="moderation" class="panel" hidden>
 <h2>Recados das casas</h2>
-<p class="hint">O morador decide se aceita cada recado no próprio mural. Você pode recusar mensagens pendentes por moderação.</p>
+<p class="hint">Acompanhe todos os recados enviados, inclusive os publicados. Você pode recusar pendentes ou retirar publicações ofensivas; o histórico permanece disponível.</p>
+<div class="tools"><label>Situação<select id="moderationFilter"><option value="all">Todos os recados</option><option value="pending">Pendentes</option><option value="approved">Publicados</option><option value="rejected">Recusados / removidos</option></select></label><button id="moderationReload" type="button">Atualizar recados</button></div>
 <p id="moderationStatus" role="status"></p>
 <div id="moderationList"></div>
+<div class="tools" role="group" aria-label="Páginas dos recados"><button id="moderationPrev" type="button" disabled>← Anterior</button><span id="moderationPage" class="hint">Página 1</span><button id="moderationNext" type="button" disabled>Próxima →</button></div>
 </section>
 <section id="history" class="panel" hidden>
 <h2>Extrato de ajustes</h2>
@@ -892,42 +894,55 @@ async function loadQuestionBank() {
 $('questionBankGrade').addEventListener('change',renderQuestionBank);
 $('questionBankSubject').addEventListener('change',renderQuestionBank);
 let moderationRequest = 0;
-async function loadModeration() {
+let moderationOffset = 0;
+const moderationPageSize=50;
+async function loadModeration(reset=true) {
+  if(reset)moderationOffset=0;
   const request=++moderationRequest;
   const cards=$('moderationList');
   const notice=$('moderationStatus');
+  const prev=$('moderationPrev'),next=$('moderationNext');
+  prev.disabled=next.disabled=true;
   notice.textContent='Carregando recados…';
   try {
-    const notes=await api('admin/social',{p_action:'pending'});
+    const rows=await api('admin/social',{p_action:'admin_notes',p_input:{status:$('moderationFilter').value,offset:moderationOffset}});
     if (request!==moderationRequest) return;
+    if(!Array.isArray(rows))throw new Error('Não foi possível consultar os recados.');
+    if(!rows.length&&moderationOffset){moderationOffset=Math.max(0,moderationOffset-moderationPageSize);return loadModeration(false);}
+    const notes=rows.slice(0,moderationPageSize);
+    const labels={pending:'Aguardando aprovação',approved:'Publicado',rejected:'Recusado / retirado'};
     cards.replaceChildren(...notes.map(note=>{
       const card=element('article');
       card.className='moderation-card';
       const who=element('strong',note.author+' → '+note.recipient);
-      const sent=element('span',date.format(new Date(note.created_at)));
+      const sent=element('span',date.format(new Date(note.created_at))+' · '+(labels[note.status]||note.status));
       sent.className='hint';
       const text=element('p',note.message);
       const controls=element('div');
       controls.className='tools';
-      const reject=action('Recusar',async()=>{
-        reject.disabled=true;
-        try {
-          await api('admin/social',{p_action:'moderate',p_input:{id:note.id,decision:'rejected'}});
-          message('Recado recusado.');
-          if (!$('moderation').hidden) await loadModeration();
-        } catch(error) {
-          if (error.status===409) await loadModeration();
-          message(error.message);
-          reject.disabled=false;
-        }
-      });
-      controls.append(reject);
+      if(note.status!=='rejected'){
+        const reject=action(note.status==='approved'?'Retirar do mural':'Recusar',async()=>{
+          if(!confirm(note.status==='approved'?'Retirar este recado publicado do mural? O histórico será preservado.':'Recusar este recado?'))return;
+          reject.disabled=true;
+          try {
+            await api('admin/social',{p_action:'admin_remove',p_input:{id:note.id}});
+            message('Recado recusado ou retirado. O histórico foi preservado.');
+            if (!$('moderation').hidden) await loadModeration(false);
+          } catch(error) {
+            if (error.status===409) await loadModeration(false);
+            message(error.message);
+            reject.disabled=false;
+          }
+        });
+        controls.append(reject);
+      }
       card.append(who,sent,text,controls);
       return card;
     }));
-    notice.textContent=notes.length===0 ? 'Nenhum recado aguardando revisão.' :
-      notes.length===50 ? 'Mostrando os 50 recados mais antigos da fila.' :
-      notes.length===1 ? '1 recado aguardando revisão.' : notes.length+' recados aguardando revisão.';
+    $('moderationPage').textContent='Página '+(Math.floor(moderationOffset/moderationPageSize)+1);
+    notice.textContent=notes.length?'Mostrando '+notes.length+' recado(s) nesta página, do mais recente ao mais antigo.':'Nenhum recado nesta seleção.';
+    prev.disabled=moderationOffset===0;
+    next.disabled=rows.length<=moderationPageSize;
   } catch(error) {
     if (request!==moderationRequest) return;
     cards.replaceChildren();
@@ -935,6 +950,10 @@ async function loadModeration() {
     if (error.status===401) message('Sua sessão expirou. Entre de novo para revisar os recados.');
   }
 }
+$('moderationFilter').addEventListener('change',()=>loadModeration());
+$('moderationReload').addEventListener('click',()=>loadModeration());
+$('moderationPrev').addEventListener('click',()=>{moderationOffset=Math.max(0,moderationOffset-moderationPageSize);loadModeration(false);});
+$('moderationNext').addEventListener('click',()=>{moderationOffset+=moderationPageSize;loadModeration(false);});
 
 for(const tab of document.querySelectorAll('[data-view]')) {
   tab.addEventListener('click',()=>{
