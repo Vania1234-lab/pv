@@ -556,6 +556,12 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 #pvInstall[hidden],#pvInstallHint[hidden]{display:none!important}
 </style>
 <script defer src="./pv-install.js"></script>
+<style id="pvVillageLifeStyles">
+.pv-village-life{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;clip-path:inset(112px 0 0);isolation:isolate}
+.pv-village-npc,.pv-village-car{position:absolute;top:0;left:0;display:block;pointer-events:none;image-rendering:pixelated;filter:drop-shadow(1px 2px 1px #0009)}
+.pv-village-car{width:54px;height:54px}
+.pv-village-life[hidden]{display:none!important}
+</style>
 </head>
 <body>
 <section id="gameCover" class="game-cover" aria-label="Capa oficial do PV Game">
@@ -3660,6 +3666,136 @@ else {
     returnToLogin(gateNotice);
   }
 }
+</script>
+<script id="pvVillageLife">
+(() => {
+  'use strict';
+  // Coordinates in the UNZOOMED 1536×1024 original map. The existing camera
+  // transforms the entire world, so every inhabitant scales together with it.
+  const inhabitants = [
+    {key:'boy',skin:'morena',hair:'preto',texture:'crespo',outfit:'verde',height:32,speed:28,phase:.19,path:[[205,389],[325,389],[362,389]]},
+    {key:'girl',skin:'clara',hair:'castanho',texture:'liso',outfit:'roxo',height:31,speed:25,phase:.67,path:[[585,383],[716,383],[870,383]]},
+    {key:'boy',skin:'retinta',hair:'preto',texture:'crespo',outfit:'laranja',height:33,speed:29,phase:.26,path:[[1032,423],[1130,423],[1205,423]]},
+    {key:'girl',skin:'escura',hair:'preto',texture:'crespo',outfit:'azul',height:30,speed:23,phase:.61,path:[[1050,662],[1140,662],[1190,662]]},
+    {key:'girl',skin:'media',hair:'ruivo',texture:'liso',outfit:'rosa',height:31,speed:24,phase:.31,path:[[677,549],[742,549],[811,549]]},
+    {key:'boy',skin:'clara',hair:'loiro',texture:'liso',outfit:'azul',height:32,speed:27,phase:.78,path:[[1322,422],[1370,422],[1420,422]]}
+  ];
+  // Cars enter/leave at the clipped north / side edges. No mid-map teleport.
+  // These routes avoid the vehicles already painted on the original image.
+  const traffic = [
+    {color:['#71333a','#b04b43','#de7761'],speed:62,phase:.43,path:[[-35,364],[25,379],[95,400],[145,408],[215,409],[397,410],[505,411],[725,412],[900,412],[924,401],[937,377],[938,265],[938,75]]},
+    {color:['#265965','#357d95','#67b5bd'],speed:58,phase:.52,path:[[962,75],[961,206],[961,322],[958,405],[951,475],[950,620],[949,708],[967,738],[1008,752],[1134,756],[1174,761],[1201,790],[1207,855],[1210,965],[1230,991],[1293,1001],[1575,1001]]}
+  ];
+  const layer=document.createElement('div');
+  layer.className='pv-village-life';
+  layer.setAttribute('aria-hidden','true');
+  world.insertBefore(layer,targetMarker);
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function buildPath(points,pingpong) {
+    const path=pingpong?points.concat(points.slice(0,-1).reverse()):points.slice();
+    const segments=[];let length=0;
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+      if(d){segments.push({a,b,dx,dy,d,start:length});length+=d;}
+    }
+    return {segments,length};
+  }
+  function sample(path,distance) {
+    const t=((distance%path.length)+path.length)%path.length;
+    const s=path.segments.find(s=>t<s.start+s.d)||path.segments.at(-1);
+    const f=(t-s.start)/s.d;
+    return {x:s.a[0]+s.dx*f,y:s.a[1]+s.dy*f,dx:s.dx,dy:s.dy};
+  }
+  function createActor(spec,car=false){
+    const canvas=document.createElement('canvas');
+    canvas.className=car?'pv-village-car':'pv-village-npc';
+    canvas.width=car?56:96;canvas.height=car?56:120;
+    if(!car){canvas.style.width=spec.height*.8+'px';canvas.style.height=spec.height+'px';}
+    layer.append(canvas);
+    const route=buildPath(spec.path,!car);
+    return {spec,car,canvas,route,distance:route.length*spec.phase,age:spec.phase*3,pose:''};
+  }
+  const actors=inhabitants.map(s=>createActor(s)).concat(traffic.map(s=>createActor(s,true)));
+  function paintResident(actor,direction,moving) {
+    const {spec,canvas}=actor;
+    const frames=spriteFrames.get(spec.key);
+    if(!frames){canvas.style.visibility='hidden';return;}
+    canvas.style.visibility='';
+    const horizontal=direction==='left'||direction==='right';
+    const phase=Math.floor(actor.age*7)%4;
+    const stride=horizontal&&moving;
+    const bounce=moving&&!horizontal&&phase%2===1?-4:0;
+    const pose=[direction,stride?phase:'still',bounce].join(':');
+    if(pose===actor.pose)return;
+    const source=stride?frames.walk[phase]:frames.stand[direction];
+    const ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,96,120);
+    ctx.save();
+    if(stride?direction==='left':direction==='right'&&characters[spec.key].mirrorRight){
+      ctx.translate(96,0);ctx.scale(-1,1);
+    }
+    ctx.drawImage(avatarArt.draw(source,spec),4,5+bounce);
+    ctx.restore();
+    actor.pose=pose;
+  }
+  // Small original pixel-style car sprites, lit to match the night-time map.
+  function paintCar(actor,direction) {
+    if(actor.pose===direction)return;
+    const c=actor.canvas.getContext('2d'),[dark,body,light]=actor.spec.color;
+    c.clearRect(0,0,56,56);
+    c.save();c.translate(28,28);
+    c.rotate(({right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2})[direction]);
+    if(direction==='up'||direction==='down')c.scale(.85,1);
+    const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
+    // stepped silhouettes, four tyres, chassis, painted panels, cabin and lamps
+    box(-25,-9,50,20,'#080d16');box(-22,-12,41,24,'#141923');
+    box(-16,-13,8,4,'#090d14');box(11,-13,8,4,'#090d14');
+    box(-16,9,8,4,'#090d14');box(11,9,8,4,'#090d14');
+    box(-24,-8,48,16,dark);box(-21,-11,41,20,body);
+    box(-21,-10,41,2,light);box(-20,8,39,2,dark);
+    box(-8,-10,19,20,'#162934');box(-10,-8,22,15,'#233b49');
+    box(-8,-7,15,3,'#78949c');box(9,-7,3,14,'#5c8ba1');
+    box(-7,-3,14,9,body);box(-6,-3,13,2,light);
+    box(15,-8,7,16,light);box(15,-5,7,10,body);
+    box(22,-7,2,4,'#ffe9ab');box(22,4,2,4,'#ffe9ab');
+    box(-24,-7,3,4,'#df4e43');box(-24,4,3,4,'#df4e43');
+    box(24,-5,1,10,'#7d8590');
+    c.restore();actor.pose=direction;
+  }
+  function draw(actor,dt,moving){
+    if(moving){actor.distance+=actor.spec.speed*dt;actor.age+=dt;}
+    const p=sample(actor.route,actor.distance);
+    const direction=directionFor(p.dx,p.dy);
+    actor.canvas.style.transform='translate3d('+Math.round(p.x)+'px,'+Math.round(p.y)+'px,0) '+(actor.car?'translate(-50%,-50%)':'translate(-50%,-100%)');
+    if(actor.car)paintCar(actor,direction);else paintResident(actor,direction,moving);
+  }
+  let frame=null,last=null;
+  const active=()=>!document.hidden&&!game.hidden&&!modal.open&&!menuModal.open&&!tutorialDialog.open;
+  function tick(now){
+    frame=null;
+    if(!active()){last=null;return;}
+    // 25 updates/second; prevents drawing dozens of sprites on weak phones.
+    const elapsed=last===null?40:now-last;
+    if(elapsed>=40){
+      const dt=Math.min(elapsed/1000,.12);
+      last=now;
+      for(const actor of actors)draw(actor,dt,!reduce.matches);
+    }
+    if(!reduce.matches||actors.some(a=>!a.pose))frame=requestAnimationFrame(tick);
+  }
+  function sync(){
+    layer.hidden=game.hidden;
+    if(frame!==null){cancelAnimationFrame(frame);frame=null;}
+    last=null;
+    if(active())frame=requestAnimationFrame(tick);
+  }
+  const observer=new MutationObserver(sync);
+  observer.observe(game,{attributes:true,attributeFilter:['hidden']});
+  for(const dialog of [modal,menuModal,tutorialDialog])observer.observe(dialog,{attributes:true,attributeFilter:['open']});
+  document.addEventListener('visibilitychange',sync);
+  reduce.addEventListener?.('change',sync);
+  sync();
+})();
 </script>
 </body>
 </html>
