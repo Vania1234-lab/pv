@@ -570,6 +570,36 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 #openingArt{position:absolute;left:50%;top:50%;width:min(100vw,168.4210526dvh);height:auto;max-height:none;transform:translate(-50%,-55.46875%);clip-path:inset(10.9375% 0 0);pointer-events:none}
 @media(prefers-reduced-motion:reduce){#world > #pvDayMap{transition:none}}
 </style>
+<style id="pvArcadeStyles">
+/* The original day/night map pixels and camera geometry are unchanged. */
+#world .pin.pv-arcade-sign{display:grid;place-items:center;transform:translate(-50%,-50%);width:150px;height:30px;min-height:0;padding:0;z-index:2;border:2px solid #315777;border-radius:1px;background:#112c47;color:#fff4ce;font:bold 19px/1 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;box-shadow:inset 0 0 0 1px #091d30,0 2px #09131d;text-shadow:1px 2px #09131d;cursor:pointer}
+#world .pin.pv-arcade-sign:hover,#world .pin.pv-arcade-sign.near{background:#193e61;border-color:#ffd87b;color:#ffe9a2}
+#opening .pv-arcade-preview-sign{--mw:min(100vw,168.4210526dvh);position:absolute;left:calc(50% + var(--mw)*.40234);top:calc(50% - var(--mw)*.17643);width:calc(var(--mw)*.09765);height:calc(var(--mw)*.01953);transform:translate(-50%,-50%);display:grid;place-items:center;border:1px solid #315777;background:#112c47;color:#fff4ce;font:bold calc(var(--mw)*.01237)/1 ui-monospace,monospace;letter-spacing:.02em;pointer-events:none;text-shadow:1px 1px #09131d}
+#menuNav [data-place="arcade"] .menu-tile-art{background:#213f50;border-color:#81946e;display:grid;place-items:center}
+#menuNav [data-place="arcade"] .menu-tile-art::before{content:none}
+#menuNav [data-place="arcade"] .menu-tile-art::after{content:"";width:19px;height:25px;background:linear-gradient(#e6b65c 0 13%,#433254 13% 20%,#92e1b6 20% 53%,#3e304f 53% 67%,#d96979 67% 74%,#755386 74%);border:2px solid #101d24;box-shadow:3px 2px #102938}
+.pv-arcade{font-family:ui-monospace,monospace;background:#24372f;border:3px solid #a67c46;color:#ffebbd;padding:12px;display:grid;gap:12px}
+.pv-arcade p{font-size:.84rem;color:#f5e3bc}
+.pv-arcade-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px}
+.pv-arcade-banner strong{font-size:1.2rem;color:#ffe29c}
+.pv-arcade-free{color:#bdeac0;background:#1b4d3c;border:1px solid #82ab81;padding:4px 8px;font-size:.76rem}
+.pv-arcade-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#modal .pv-arcade-machine{display:grid;gap:8px;justify-items:center;text-align:center;min-width:0;border:3px solid #b38c54;background:#debd85;color:#362b22;padding:10px;border-radius:3px}
+#modal .pv-arcade-machine:hover:not(:disabled){background:#f4d89d}
+.pv-arcade-machine canvas{width:100%;max-width:180px;aspect-ratio:3/2;image-rendering:pixelated;background:#101e29;border:5px solid #33423a;display:block}
+.pv-arcade-machine strong{font-size:1rem}
+.pv-arcade-machine small{font-size:.75rem}
+.pv-arcade-play{display:grid;gap:8px;justify-items:center}
+.pv-arcade-score{display:flex;justify-content:space-between;gap:8px;width:min(100%,360px);font-size:.8rem;color:#ffe7a5;font-weight:700}
+.pv-arcade-screen{display:block;width:min(100%,360px,calc((100dvh - 275px)*.91));min-width:min(100%,148px);height:auto;aspect-ratio:10/11;image-rendering:pixelated;background:#101e29;border:4px solid #0e1e1b;box-shadow:0 0 0 2px #9c7848;touch-action:none}
+.pv-arcade-status{min-height:1.5em;text-align:center}
+.pv-arcade-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;width:100%}
+#modal .pv-arcade-controls button{min-width:47px;min-height:44px;padding:6px 10px;touch-action:manipulation;font-size:1rem}
+#modal .pv-arcade-controls .pv-arcade-dir{background:#c3d2a8;color:#253a2b}
+.pv-arcade-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#modal .pv-arcade-actions button{padding:7px 10px;min-height:40px;font-size:.8rem}
+@media(max-width:400px){.pv-arcade{padding:8px;gap:8px}.pv-arcade-grid{gap:6px}#modal .pv-arcade-machine{padding:6px}.pv-arcade-machine strong{font-size:.85rem}.pv-arcade-screen{width:min(100%,300px,calc((100dvh - 275px)*.91))}}
+</style>
 </head>
 <body>
 <section id="gameCover" class="game-cover" aria-label="Capa oficial do PV Game">
@@ -585,6 +615,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </section>
 <section id="opening" class="opening" aria-label="Abertura de Projeto de Vida — O Jogo" hidden>
 <img id="openingArt" class="opening-art" alt="Mapa da Vila Mérit">
+<span class="pv-arcade-preview-sign" aria-hidden="true">FLIPERAMA</span>
 <button id="openingFullscreen" class="opening-fullscreen" type="button" hidden>Tela cheia</button>
 <p id="openingMessage" class="opening-message" role="status" hidden></p>
 <form id="login" class="opening-actions online-login">
@@ -1347,7 +1378,8 @@ const locations = {
   realtor:{name:'Imobiliária',pin:[49,69],door:[48,74]},
   shop:{name:'Merit Magazine',pin:[74,27],door:[74,39.5]},
   house:{name:'Minha Casa',pin:[23,58],door:[23,66]},
-  square:{name:'Praça Central',pin:[74,58],door:[74,68]}
+  square:{name:'Praça Central',pin:[74,58],door:[74,68]},
+  arcade:{name:'Fliperama',pin:[90.17,28.96],door:[91.3,40.5]}
 };
 const spawn = [62,52];
 const sidewalks = [
@@ -1356,7 +1388,7 @@ const sidewalks = [
   [13,36,20,42],[44,35,50,42],[71,39,77,45],
   [19,65,27,74],[45,73,52,79],[61,66,82,71],[81,45,85,80],
   [4,72,8,90],[7,87,21,92],[23,73,27,88],[24,84,34,89],[59,80,65,96],
-  [38,76,44,80],[90,54,95,79]
+  [38,76,44,80],[90,54,95,79],[89,37,94,44]
 ];
 const byId = id => document.getElementById(id);
 const opening = byId('opening');
@@ -1816,7 +1848,146 @@ let disposeHouse = () => {};
 let refreshHouseAvatar = () => {};
 let refreshHouseRestriction = () => {};
 let refreshActiveShop = null;
+// Isolated, free arcade: no server calls, rewards, charges or balance mutation.
+let disposeArcade=()=>{};
+const arcadeModes={
+ snake:{title:'Cobrinha',hint:'Coma os pontos sem bater nas paredes ou no próprio corpo.'},
+ race:{title:'Corrida Retrô',hint:'Desvie dos carros coloridos. Quanto mais longe, maior a velocidade.'}
+};
+function arcadeRecordKey(mode){
+ const nick=avatarName.textContent.trim()||studentLogin.elements.username.value.trim()||'jogador';
+ return 'pv-arcade-v1:'+encodeURIComponent(nick.toLowerCase())+':'+mode;
+}
+function arcadeRecord(mode,value){
+ const key=arcadeRecordKey(mode);
+ try{
+  const old=Math.max(0,Number(localStorage.getItem(key))||0);
+  if(value>old)localStorage.setItem(key,String(value));
+  return Math.max(old,value||0);
+ }catch{return value||0;}
+}
+function arcadeCar(c,x,y,w,h,color){
+ const r=(a,b,d,e,col)=>{c.fillStyle=col;c.fillRect(Math.round(x+a*w),Math.round(y+b*h),Math.round(d*w),Math.round(e*h));};
+ r(.08,.06,.84,.88,'#121826');r(0,.13,.2,.22,'#10151b');r(.8,.13,.2,.22,'#10151b');r(0,.68,.2,.2,'#10151b');r(.8,.68,.2,.2,'#10151b');
+ r(.15,0,.7,1,color);r(.08,.15,.84,.67,color);r(.22,.19,.56,.26,'#263a50');r(.25,.2,.5,.06,'#a6d5d5');r(.24,.59,.52,.17,'#293e53');r(.48,.47,.08,.12,'#fff0bb');
+ r(.16,.04,.18,.07,'#ffedb0');r(.66,.04,.18,.07,'#ffedb0');r(.16,.91,.16,.07,'#de3e48');r(.68,.91,.16,.07,'#de3e48');
+}
+function arcadePreview(canvas,mode){
+ const c=canvas.getContext('2d');c.fillStyle='#142d28';c.fillRect(0,0,120,80);
+ if(mode==='snake'){
+  for(let x=0;x<120;x+=8)for(let y=0;y<80;y+=8){c.fillStyle=(x+y)%16?'#233e32':'#1b352e';c.fillRect(x,y,8,8);}
+  c.fillStyle='#8edd61';for(const [x,y] of [[3,6],[4,6],[5,6],[5,5],[5,4],[6,4],[7,4]])c.fillRect(x*8+1,y*8+1,7,7);
+  c.fillStyle='#f66359';c.fillRect(10*8,3*8,6,6);c.fillStyle='#fff0bc';c.fillRect(7*8+5,4*8+2,2,2);
+ }else{
+  c.fillStyle='#41464f';c.fillRect(22,0,76,80);c.fillStyle='#e9dfb9';for(let y=0;y<80;y+=16){c.fillRect(47,y,2,8);c.fillRect(72,y,2,8);}
+  arcadeCar(c,25,5,19,28,'#ed635d');arcadeCar(c,75,21,19,28,'#edbe54');arcadeCar(c,50,49,19,28,'#45c6e8');
+ }
+}
+function openArcade(){
+ disposeArcade();
+ byId('dialogTitle').textContent='Fliperama Mérit';
+ const root=block('section','','pv-arcade');
+ const banner=block('div','','pv-arcade-banner');
+ banner.append(block('strong','Escolha sua máquina'),block('span','ENTRADA GRÁTIS','pv-arcade-free'));
+ const grid=block('div','','pv-arcade-grid');
+ for(const [mode,info] of Object.entries(arcadeModes)){
+  const tile=button('',()=>playArcade(mode),'pv-arcade-machine');
+  const preview=document.createElement('canvas');preview.width=120;preview.height=80;preview.setAttribute('aria-hidden','true');arcadePreview(preview,mode);
+  tile.append(preview,block('strong',info.title),block('small','Recorde: '+arcadeRecord(mode)));grid.append(tile);
+ }
+ root.append(banner,grid,block('p','Jogue por diversão. Nenhuma moeda será cobrada ou concedida. Recordes ficam neste dispositivo.'),button('Voltar à vila',()=>modal.close()));
+ content.replaceChildren(root);
+}
+function playArcade(mode){
+ disposeArcade();
+ const info=arcadeModes[mode];
+ byId('dialogTitle').textContent='Fliperama · '+info.title;
+ const root=block('section','','pv-arcade pv-arcade-play');
+ const hud=block('div','','pv-arcade-score'),scoreLabel=block('span','PONTOS 0'),recordLabel=block('span','RECORDE '+arcadeRecord(mode));
+ hud.append(scoreLabel,recordLabel);
+ const canvas=document.createElement('canvas');canvas.width=240;canvas.height=264;canvas.className='pv-arcade-screen';canvas.setAttribute('aria-label',info.title+' — área do jogo');
+ const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+ const status=block('p','Pressione Jogar para começar.','pv-arcade-status');status.setAttribute('role','status');
+ const controls=block('div','','pv-arcade-controls');
+ const actions=block('div','','pv-arcade-actions');
+ const start=button('Jogar',()=>{if(state==='running')return;if(state==='paused'){resume();return;}reset();resume();},'primary');
+ const pause=button('Pausar',()=>{if(state==='running')suspend();else if(state==='paused')resume();});
+ pause.disabled=true;
+ const back=button('← Máquinas',openArcade);
+ actions.append(start,pause,back);
+ let state='ready',score=0,best=arcadeRecord(mode),raf=null,last=null,acc=0,body,food,dir,nextDir,turnUsed,lane,cars,travel,spawnAt;
+ const abort=new AbortController(),signal=abort.signal;
+ const cols=20,rows=22,cell=12,lanes=[55,104,153,202],carW=28,carH=44,playerY=211;
+ function updateScore(){scoreLabel.textContent='PONTOS '+score;if(score>best){best=arcadeRecord(mode,score);recordLabel.textContent='RECORDE '+best;}}
+ function placeFood(){
+  const free=[];for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(!body.some(p=>p.x===x&&p.y===y))free.push({x,y});
+  food=free.length?free[Math.floor(Math.random()*free.length)]:null;
+ }
+ function reset(){
+  score=0;acc=0;last=null;body=[{x:10,y:11},{x:9,y:11},{x:8,y:11}];dir={x:1,y:0};nextDir=dir;turnUsed=false;placeFood();
+  lane=1;cars=[];travel=0;spawnAt=0.65;updateScore();draw();
+ }
+ function stopFrame(){if(raf!==null)cancelAnimationFrame(raf);raf=null;last=null;}
+ function suspend(){if(state!=='running')return;state='paused';stopFrame();status.textContent='Pausado';start.textContent='Continuar';start.disabled=false;pause.disabled=true;pause.textContent='Pausar';}
+ function resume(){if(!modal.open||!content.contains(root)||document.hidden)return;state='running';last=null;status.textContent=info.hint;start.textContent='Jogando';start.disabled=true;pause.disabled=false;pause.textContent='Pausar';if(raf===null)raf=requestAnimationFrame(frame);}
+ function finish(win=false){state='over';stopFrame();status.textContent=(win?'Você venceu!':'Fim de jogo!')+' Pontos: '+score;start.textContent='Jogar novamente';start.disabled=false;pause.disabled=true;pause.textContent='Pausar';}
+ function direction(key){
+  if(state!=='running')return;
+  if(mode==='race'){if(key==='left')lane=Math.max(0,lane-1);if(key==='right')lane=Math.min(lanes.length-1,lane+1);draw();return;}
+  const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[key];
+  if(!d||turnUsed||d[0]===-dir.x&&d[1]===-dir.y)return;
+  if(d[0]===dir.x&&d[1]===dir.y)return;
+  nextDir={x:d[0],y:d[1]};turnUsed=true;
+ }
+ for(const [key,symbol,aria] of [['left','◀','Esquerda'],['up','▲','Cima'],['down','▼','Baixo'],['right','▶','Direita']]){
+  if(mode==='race'&&(key==='up'||key==='down'))continue;
+  const b=button(symbol,()=>direction(key),'pv-arcade-dir');b.setAttribute('aria-label',aria);controls.append(b);
+ }
+ function snakeStep(){
+  dir=nextDir;turnUsed=false;const head={x:body[0].x+dir.x,y:body[0].y+dir.y};const eat=food&&head.x===food.x&&head.y===food.y;
+  if(head.x<0||head.x>=cols||head.y<0||head.y>=rows||body.slice(0,eat?body.length:-1).some(p=>p.x===head.x&&p.y===head.y)){finish();return;}
+  body.unshift(head);if(eat){score+=10;updateScore();placeFood();if(!food)finish(true);}else body.pop();
+ }
+ function raceStep(dt){
+  const pace=Math.min(166,77+score*.9);
+  travel+=pace*dt;spawnAt-=dt;
+  if(spawnAt<=0){cars.push({lane:Math.floor(Math.random()*lanes.length),y:-carH,color:['#f36566','#edbd58','#9c83dd','#70cf88','#f18e53'][Math.floor(Math.random()*5)]});spawnAt=Math.max(.85,1.5-score*.008);}
+  for(const car of cars){car.y+=pace*dt;if(car.lane===lane&&car.y+carH-5>playerY+5&&car.y+5<playerY+carH-5){finish();return;}}
+  const before=cars.length;cars=cars.filter(car=>car.y<264);if(before!==cars.length){score+=(before-cars.length)*10;updateScore();}
+ }
+ function draw(){
+  if(mode==='snake'){
+   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){c.fillStyle=(x+y)%2?'#1d392f':'#244438';c.fillRect(x*cell,y*cell,cell,cell);}
+   if(food){c.fillStyle='#ff6b5d';c.fillRect(food.x*cell+2,food.y*cell+2,8,8);c.fillStyle='#ffeea8';c.fillRect(food.x*cell+3,food.y*cell+2,3,2);}
+   body.forEach((p,i)=>{c.fillStyle=i?'#91cf61':'#d5f7a0';c.fillRect(p.x*cell+1,p.y*cell+1,10,10);if(!i){c.fillStyle='#193b2a';c.fillRect(p.x*cell+5+dir.x*3,p.y*cell+5+dir.y*3,3,3);}});
+  }else{
+   c.fillStyle='#315239';c.fillRect(0,0,240,264);c.fillStyle='#434952';c.fillRect(30,0,196,264);
+   for(let y=-24;y<264;y+=24){const yy=y+travel%24;c.fillStyle='#bdad86';c.fillRect(24,yy,6,12);c.fillRect(226,yy,6,12);c.fillStyle='#ece3bf';for(const x of [79,128,177])c.fillRect(x,yy,3,13);}
+   for(const car of cars)arcadeCar(c,lanes[car.lane]-carW/2,car.y,carW,carH,car.color);
+   arcadeCar(c,lanes[lane]-carW/2,playerY,carW,carH,'#48cbe5');
+  }
+ }
+ function frame(now){
+  raf=null;if(state!=='running')return;
+  if(!modal.open||!content.contains(root)){disposeArcade();return;}
+  const dt=last===null?0:Math.min((now-last)/1000,.05);last=now;
+  if(mode==='snake'){acc+=dt;const tick=Math.max(.068,.17-score*.00055);if(acc>=tick){acc-=tick;snakeStep();}}else raceStep(dt);
+  draw();if(state==='running')raf=requestAnimationFrame(frame);
+ }
+ const keys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
+ window.addEventListener('keydown',event=>{
+  if(!modal.open||!content.contains(root)||event.altKey||event.ctrlKey||event.metaKey)return;
+  const key=event.key.length===1?event.key.toLowerCase():event.key;
+  if(keys[key]){event.preventDefault();if(!event.repeat||mode==='race')direction(keys[key]);}
+ },{signal});
+ window.addEventListener('blur',suspend,{signal});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();},{signal});
+ disposeArcade=()=>{stopFrame();abort.abort();disposeArcade=()=>{};};
+ root.append(hud,canvas,status,controls,actions);content.replaceChildren(root);reset();
+}
+
 function show(key) {
+  disposeArcade();
   refreshActiveShop = null;
   disposeHouse();
   byId('dialogTitle').textContent = locations[key].name;
@@ -1824,6 +1995,7 @@ function show(key) {
   if (!modal.open) modal.showModal();
   const state = player();
   if (key === 'school') { refreshSchool(); return; }
+  if (key === 'arcade') { openArcade(); return; }
   if (key === 'realtor') {
     if (state.rented) {
       content.append(block('p','A chave já está com você.'),button('Ir para Minha Casa',()=>visit('house',focusDestination),'primary'));
@@ -3089,6 +3261,7 @@ const TUTORIALS={
  realtor:{title:'Imobiliária',lead:'Aqui começa a conquista da sua casa!',steps:()=>[['Junte moedas','Confira o valor do aluguel na Imobiliária. Caso faltem moedas, volte à Escola.'],['Alugue a casa','Pague o primeiro aluguel para receber a chave. A casa começa vazia e você pode mobiliá-la aos poucos.'],['Cuide do orçamento','Depois de alugar, acompanhe as contas semanais no Banco.']]},
  shop:{title:'Loja · Merit Magazine',lead:'Transforme sua casa no lugar dos seus sonhos!',steps:()=>[['Escolha seus itens','Explore os cômodos e veja os preços dos móveis, eletrônicos e itens de lazer. Alguns itens têm opções de cor.'],['Planeje a compra','Confira seu saldo e reserve moedas para as contas da semana. Os móveis aparecem na sua casa após a compra.'],['Mantenha as contas em dia','Se houver contas vencidas, a Loja fica bloqueada até que você as pague.']]},
  house:{title:'Minha casa',lead:'Este é o seu espaço de conquistas!',steps:()=>[['Explore a casa','Use o joystick ou as setas para caminhar e ajuste o zoom para ver os detalhes.'],['Acompanhe suas conquistas','Compre itens na Loja para preencher a casa. No Resumo, veja o que já conquistou.'],['Receba visitas','No Mural, abra ou feche sua casa para visitas e escolha quais recados publicar. Mantenha as contas em dia para andar pela casa.']]},
+ arcade:{title:'Fliperama',lead:'Faça uma pausa e divirta-se!',steps:()=>[['Escolha uma máquina','Jogue Cobrinha ou Corrida Retrô.'],['Divirta-se sem gastar','A entrada e as partidas são gratuitas.']]},
  square:{title:'Praça Central',lead:'A praça é um ponto de encontro da Vila Mérit.',steps:()=>[['Explore a vila','Use a praça como referência para conhecer os caminhos, as construções e os lugares do mapa.'],['Escolha um objetivo','Abra o Menu para ir à Escola, ao Banco, à Loja ou à sua casa.']]},
  visits:{title:'Visitar casas',lead:'Conheça o que seus colegas estão construindo!',steps:()=>[['Encontre um morador','Pesquise pelo apelido ou escolha uma casa aberta para visitas.'],['Explore a casa do colega','Conheça os itens e as conquistas do morador, sem alterar nada.'],['Deixe um recado respeitoso','O dono da casa decide se publica seu recado. Mensagens ofensivas não são permitidas e a administração também acompanha os murais.']]},
  avatar:{title:'Personalizar avatar',lead:'Dê ao personagem um estilo que combine com você!',steps:()=>[['Escolha a aparência','Personalize o personagem com as opções de cabelo, pele e roupa disponíveis.'],['Salve sua escolha','Continue explorando a vila com seu avatar. Alterar a aparência não apaga seu progresso.']]}
@@ -3160,11 +3333,13 @@ const MENU_PLACES={
  realtor:{title:'Imobiliária',detail:'Alugue sua casa',pos:'48% 65%'},
  shop:{title:'Loja',detail:'Móveis, eletrônicos e mais',pos:'82% 20%'},
  house:{title:'Minha casa',detail:'Seu espaço e suas conquistas',pos:'13% 52%'},
- square:{title:'Praça Central',detail:'Explore a vila',pos:'82% 57%'}
+ square:{title:'Praça Central',detail:'Explore a vila',pos:'82% 57%'},
+ arcade:{title:'Fliperama',detail:'Cobrinha e corrida · grátis',pos:'90% 29%'}
 };
-for (const key of ['school','bank','shop','house','realtor','square']) {
+for (const key of ['school','bank','shop','house','realtor','square','arcade']) {
   const place=locations[key];
   const pin = button(place.name,event=>visit(key,event.currentTarget),'pin');
+  if(key==='arcade'){pin.classList.add('pv-arcade-sign');pin.setAttribute('aria-label','Entrar no Fliperama');}
   pin.style.left=place.pin[0]+'%';
   pin.style.top=place.pin[1]+'%';
   const meta=MENU_PLACES[key];
@@ -3236,6 +3411,7 @@ document.addEventListener('fullscreenchange',()=>{
   coverFullscreen.setAttribute('aria-pressed',String(Boolean(document.fullscreenElement)));
 });
 modal.addEventListener('close',()=>{
+  if (!modal.open) disposeArcade();
   if (!modal.open) disposeHouse();
   stopMovement();
   selectionButtons[1].length=0;
