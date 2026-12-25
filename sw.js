@@ -3,7 +3,7 @@
 // login, saldo, questões, mural, painel administrativo ou chamada ao Supabase.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v7-20261225';
+const CACHE = PREFIX + 'v8-20261225';
 const at = path => new URL(path, SCOPE).href;
 const STATIC = [
   'offline.html', 'manifest.webmanifest', 'pv-install.js',
