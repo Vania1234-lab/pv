@@ -634,6 +634,37 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 }
 @media(max-height:450px) and (orientation:landscape){#modal.pv-arcade-full .dialog-head{min-height:42px;padding-block:4px}.pv-arcade-full .pv-arcade-bottom{gap:6px}.pv-arcade-stick{width:94px;height:94px}#modal .pv-arcade-bottom .pv-arcade-actions button{min-height:30px;padding:4px 7px}}
 </style>
+<style id="pvArcadeSportsStyles">
+.pv-arcade-hall{background:radial-gradient(ellipse at 50% 0%,#354b40,#192d25 75%);padding:12px}
+.pv-arcade-hall .pv-arcade-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#modal .pv-arcade-hall .pv-arcade-machine{grid-column:auto;background:#35463c;color:#ffe9b5;border:2px solid #9c8052;box-shadow:inset 0 2px #62785b,0 3px #12271d;padding:9px 6px;gap:7px;align-content:start}
+#modal .pv-arcade-hall .pv-arcade-machine:hover:not(:disabled){background:#516550;border-color:#f0d391}
+.pv-arcade-hall .pv-arcade-machine strong{background:#21372d;border:1px solid #b99b62;min-height:30px;display:grid;place-items:center;padding:3px;width:100%;font-size:clamp(.72rem,2.4vw,1rem);line-height:1.15}
+.pv-arcade-hall .pv-arcade-machine small{color:#e4d0a2}
+.pv-arcade-cabinet{display:grid;justify-items:center;width:min(100%,160px);background:#b3834f;border:3px solid #634b35;box-shadow:inset 0 0 0 2px #ddba7c,3px 3px #172a23;padding:6px 6px 0;border-radius:3px 3px 1px 1px}
+#modal .pv-arcade-hall .pv-arcade-cabinet canvas{width:100%;max-width:none;border:4px solid #22362e;border-radius:1px;display:block;aspect-ratio:3/2}
+.pv-arcade-cabinet-controls{width:100%;height:22px;display:block;position:relative;border-top:3px solid #83613b;background:#d0a265}
+.pv-arcade-cabinet-controls::before{content:'';position:absolute;left:18%;top:2px;width:9px;height:9px;border-radius:50%;background:#344a3d;box-shadow:0 6px 0 -3px #22372e}
+.pv-arcade-cabinet-controls::after{content:'';position:absolute;right:22%;top:5px;width:7px;height:7px;background:#d65e55;border-radius:50%;box-shadow:12px 0 #e9cf78,0 2px #80523b}
+#modal .pv-arcade-actions .pv-arcade-sport-action{background:#e0ad58;color:#332718;border:2px solid #f4d389;font-size:clamp(.8rem,2.5vw,1.05rem);font-weight:850;min-height:44px;touch-action:manipulation}
+@media(max-width:540px){.pv-arcade-hall .pv-arcade-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#modal .pv-arcade-hall .pv-arcade-machine{padding:6px;gap:4px}.pv-arcade-hall .pv-arcade-machine strong{min-height:27px}.pv-arcade-cabinet{max-width:132px}.pv-arcade-cabinet-controls{height:17px}}
+@media(max-height:450px) and (orientation:landscape){#modal .pv-arcade-actions .pv-arcade-sport-action{min-height:33px;padding:4px 6px}.pv-arcade-bottom .pv-arcade-actions{gap:4px}}
+</style>
+<style id="pvArcadeEconomyStyles">
+.pv-arcade-rules{gap:14px}
+.pv-arcade-rule-intro{display:grid;grid-template-columns:minmax(90px,145px) minmax(0,1fr);gap:12px;align-items:center}
+.pv-arcade-teacher{margin:0;text-align:center;background:#192a22;border:2px solid #b79760;padding:5px;color:#ffe6ac;font-size:.75rem}
+.pv-arcade-teacher img{display:block;width:100%;max-height:220px;object-fit:contain;image-rendering:auto}
+.pv-arcade-teacher figcaption{padding:4px 1px}
+.pv-arcade-rule-speech{background:#f3e3ba;border:2px solid #b28a4e;padding:10px;color:#392b20;display:grid;gap:7px;line-height:1.35}
+.pv-arcade-rule-speech strong{font-size:1rem;color:#4a633b}
+.pv-arcade-rule-speech p{font-family:system-ui,sans-serif;color:#392b20;font-size:.85rem;line-height:1.4}
+.pv-arcade-rule-stats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:bold;color:#ffe5a5;background:#192e24;border:1px solid #8e9c64;padding:10px}
+.pv-arcade-rule-msg{min-height:1.5em;color:#ffe3aa!important;font-weight:bold}
+.pv-arcade-rule-choices{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+#modal .pv-arcade-rule-choices button{min-height:44px}
+@media(max-width:420px){.pv-arcade-rule-intro{grid-template-columns:90px 1fr;gap:7px}.pv-arcade-rule-speech{padding:7px}.pv-arcade-rule-speech p{font-size:.78rem}.pv-arcade-rule-choices{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <section id="gameCover" class="game-cover" aria-label="Capa oficial do PV Game">
@@ -958,6 +989,8 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
     }
     if(path==='play/character' && role==='student') return studentAccount(payload.key,true,payload.appearance??null);
     if(path==='play' && role==='student') return studentAccount(null,false);
+    if(path==='play/arcade' && role==='student')
+      return request('/rest/v1/rpc/vila_arcade',{data:payload,token:await token()});
     if(path==='play/house-bills' && role==='student')
       return request('/rest/v1/rpc/vila_house_billing',{data:payload,token:await token()});
     if(path==='play/school-subject' && role==='student')
@@ -1573,6 +1606,8 @@ function update() {
   if(homeTile)homeTile.textContent=state.bills_overdue?'Movimento suspenso · contas vencidas':state.rented?'Seu espaço e suas conquistas':'Alugue para começar';
   const shopTile=guideNav.querySelector('[data-place="shop"]');
   if(shopTile){shopTile.dataset.overdue=String(!!state.bills_overdue);shopTile.querySelector('small').textContent=state.bills_overdue?'🔒 Contas vencidas':'Móveis, eletrônicos e mais';}
+  const arcadeTile=guideNav.querySelector('[data-place="arcade"]');
+  if(arcadeTile){arcadeTile.dataset.overdue=String(!!state.bills_overdue);arcadeTile.querySelector('small').textContent=state.bills_overdue?'🔒 Contas vencidas':'6 jogos · 4 fichas / 1 MC';}
   refreshHouseRestriction();
 }
 function updateMapEntrance() {
@@ -1882,12 +1917,184 @@ let disposeHouse = () => {};
 let refreshHouseAvatar = () => {};
 let refreshHouseRestriction = () => {};
 let refreshActiveShop = null;
-// Isolated, free arcade: no server calls, rewards, charges or balance mutation.
+// Arcade games and server-authorized token economy; no rewards in Merit Coins.
 let disposeArcade=()=>{};
+// Three original arcade sports. Their local scores never affect Merit Coins.
+const arcadeSports=new Set(['tennis','penalty','volley']);
+const spClamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const spRand=(a,b)=>a+Math.random()*(b-a);
+function spRect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));}
+function spText(c,text,x,y,color='#fff3ce',size=10,align='center'){c.font='bold '+size+'px monospace';c.textAlign=align;c.textBaseline='middle';c.fillStyle=color;c.fillText(text,x,y);}
+function spPerson(c,x,y,color,pose='normal'){
+ // Original tiny sprite; coordinates are at the feet.
+ const r=(a,b,w,h,k)=>spRect(c,x+a,y+b,w,h,k);
+ r(-7,-2,14,3,'#26362b');r(-6,-22,12,4,'#253138');r(-5,-20,10,9,'#e8b67d');r(-4,-18,8,6,'#e8b67d');r(-4,-18,2,2,'#263138');
+ r(-7,-12,14,8,color);r(-9,-11,3,7,'#dfaa77');r(6,-11,3,7,'#dfaa77');
+ r(-5,-4,4,5,'#283745');r(1,-4,4,5,'#283745');r(-6,0,5,2,'#f2edda');r(1,0,5,2,'#f2edda');
+ if(pose==='tennis'){r(9,-11,2,9,'#d4b779');r(7,-18,8,8,'#f1e1ba');r(9,-16,4,4,'#727b6f');}
+ if(pose==='jump'){r(-10,-24,3,13,'#dfaa77');r(7,-24,3,13,'#dfaa77');}
+}
+function spBall(c,x,y,r=4,color='#fff2ad'){spRect(c,x-r+1,y-r,r*2-2,r*2,color);spRect(c,x-r,y-r+1,r*2,r*2-2,color);spRect(c,x-r+1,y-r+1,2,2,'#ffffff');}
+function tennisCourt(c){
+ spRect(c,0,0,240,264,'#264d42');
+ for(let y=0;y<264;y+=22)spRect(c,0,y,240,11,'#2e5948');
+ spRect(c,19,12,202,240,'#587e53');spRect(c,29,20,182,224,'#477a47');
+ for(let y=20;y<244;y+=24)spRect(c,29,y,182,12,'#4d824b');
+ for(const x of [29,47,193,209])spRect(c,x,20,2,224,'#e6e6bd');
+ for(const y of [20,81,132,181,242])spRect(c,29,y,182,2,'#e6e6bd');
+ spRect(c,119,81,2,100,'#e6e6bd');spRect(c,24,129,192,6,'#2a4037');
+ for(let x=25;x<215;x+=5)spRect(c,x,130,1,4,'#b2cabc');
+ spRect(c,24,128,192,2,'#f4ebce');
+}
+function penaltyCourt(c){
+ spRect(c,0,0,240,264,'#36734a');for(let y=0;y<264;y+=28)spRect(c,0,y,240,14,'#438250');
+ spRect(c,19,23,202,106,'#314c41');spRect(c,26,29,188,94,'#456358');
+ for(let x=30;x<214;x+=12)spRect(c,x,30,1,92,'#8fa99a');
+ for(let y=33;y<124;y+=10)spRect(c,26,y,188,1,'#8fa99a');
+ spRect(c,19,23,202,5,'#ece6c8');spRect(c,19,23,5,106,'#ece6c8');spRect(c,216,23,5,106,'#ece6c8');
+ spRect(c,9,129,222,2,'#dce4bc');spRect(c,9,130,2,66,'#dce4bc');spRect(c,229,130,2,66,'#dce4bc');spRect(c,9,194,222,2,'#dce4bc');
+ spRect(c,116,211,8,3,'#eee6c5');
+}
+function volleyCourt(c){
+ spRect(c,0,0,240,264,'#8bd0db');spRect(c,0,68,240,55,'#63b5ce');spRect(c,0,97,240,40,'#4d9fbd');
+ for(let x=0;x<240;x+=38){spRect(c,x,110,21,2,'#b5e1df');spRect(c,x+12,121,18,2,'#c6e8e1');}
+ spRect(c,0,133,240,131,'#e6c489');for(let i=0;i<28;i++)spRect(c,(i*43)%240,140+(i*19)%118,3,1,'#c5a367');
+ spRect(c,15,232,210,3,'#fff0c8');spRect(c,15,225,2,10,'#fff0c8');spRect(c,223,225,2,10,'#fff0c8');
+ spRect(c,117,142,6,91,'#6b5946');spRect(c,113,144,14,49,'#be9f70');for(let y=145;y<193;y+=5)spRect(c,114,y,12,1,'#f7e4b9');for(let x=114;x<127;x+=4)spRect(c,x,144,1,49,'#f7e4b9');spRect(c,112,141,16,3,'#fff5d6');
+}
+function arcadeSportPreview(c,mode){
+ c.save();c.scale(.5,80/264);
+ if(mode==='tennis'){tennisCourt(c);spPerson(c,70,210,'#65c5e7','tennis');spPerson(c,160,65,'#d67162','tennis');spBall(c,128,165,4,'#e9ef6b');}
+ if(mode==='penalty'){penaltyCourt(c);spPerson(c,120,112,'#e6bd58','jump');spPerson(c,120,240,'#68bde5');spBall(c,120,211,5,'#e7eadc');spRect(c,159,62,18,2,'#fff19b');spRect(c,167,54,2,18,'#fff19b');}
+ if(mode==='volley'){volleyCourt(c);spPerson(c,67,184,'#478cab','jump');spPerson(c,185,228,'#d47058','normal');spBall(c,105,111,5,'#f8efe4');}
+ c.restore();
+}
+function createArcadeSport(mode,c,emit,notice,finish){
+ const s={};
+ const limit=mode==='tennis'?5:mode==='volley'?7:5;
+ const pColor='#54b9df',cpuColor='#e47763';
+ function sync(){emit(s.points,mode==='penalty'?'COBRANÇAS '+s.shots+'/5':'CPU '+s.cpu+' · ATÉ '+limit);}
+ function reset(){
+  Object.assign(s,{points:0,cpu:0,shots:0,x:120,y:219,op:120,opY:45,ball:null,delay:.55,hitFlash:0,clock:0,phase:'aim',power:.45,aimX:120,aimY:68,keeper:120,keeperY:101,shot:null,jump:0,jv:0,oppJump:0,oppJV:0,armed:0,oppReact:0});
+  if(mode==='volley'){s.x=64;s.op=179;s.y=228;s.opY=228;s.serveSide=1;}
+  sync();
+ }
+ function point(player){
+  if(player)s.points++;else s.cpu++;sync();
+  if(s.points>=limit||s.cpu>=limit){s.ball=null;finish(s.points>s.cpu,s.points+' × '+s.cpu);return;}
+  notice((player?'Seu ponto!':'Ponto do computador.')+' '+s.points+' × '+s.cpu);
+  s.ball=null;s.delay=.95;s.hitFlash=.5;s.serveSide=player?0:1;
+ }
+ function move(d){
+  if(mode==='tennis'){s.x=spClamp(s.x+d[0]*14,40,200);s.y=spClamp(s.y+d[1]*12,164,237);}
+  if(mode==='penalty'&&s.phase==='aim'){s.aimX=spClamp(s.aimX+d[0]*13,36,204);s.aimY=spClamp(s.aimY+d[1]*10,39,114);}
+  if(mode==='volley')s.x=spClamp(s.x+d[0]*14,23,108);
+ }
+ function tennisServe(){
+  s.ball={x:s.op,y:56,vx:spRand(-45,45),vy:101};s.delay=0;notice('Alcance a bola com a raquete!');
+ }
+ function tennisStep(dt){
+  if(!s.ball){s.delay-=dt;if(s.delay<=0)tennisServe();return;}
+  const b=s.ball,oldY=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(b.x<33||b.x>207){b.x=spClamp(b.x,33,207);b.vx*=-1;}
+  // The opponent is intentionally slower, with limited reaction before crossing the net.
+  const target=b.vy<0&&b.y<155?b.x:120;
+  s.op+=spClamp(target-s.op,-50*dt,50*dt);s.op=spClamp(s.op,40,200);
+  if(b.vy>0&&Math.abs(b.x-s.x)<=19&&oldY<=s.y-4&&b.y>=s.y-16&&b.y<=s.y+7){
+   b.y=s.y-17;b.vy=-Math.min(178,113+Math.abs(b.vy)*.16);
+   const offset=spClamp((b.x-s.x)/18,-1,1);b.vx=spClamp(offset*98+(Math.abs(offset)<.2?(s.x<120?49:-49):0),-110,110);
+   s.hitFlash=.15;
+  }else if(b.vy<0&&Math.abs(b.x-s.op)<=15&&oldY>=s.opY-6&&b.y<=s.opY+10&&b.y>=s.opY-10){
+   b.y=s.opY+11;b.vy=Math.min(155,107+Math.abs(b.vy)*.13);b.vx=spRand(-78,78);
+  }
+  if(b.y>250)point(false);else if(b.y<14)point(true);
+ }
+ function shoot(){
+  if(s.phase!=='aim')return;
+  s.phase='flight';const power=s.power;
+  s.shot={x:s.aimX,y:s.aimY,power,t:0,duration:.61+(1-power)*.33,guess:spClamp(s.aimX+spRand(-58,58),38,202),guessY:spClamp(s.aimY+spRand(-23,23),54,111)};
+  if(power>.96){s.shot.x=s.aimX<120?10:230;s.shot.y=25;}else if(power<.22){s.shot.y=135;}
+  notice('Chute em andamento…');
+ }
+ function penaltyStep(dt){
+  if(s.phase==='aim'){s.clock+=dt;s.power=.08+.92*(1-Math.abs((s.clock*.85%2)-1));s.keeper=120+56*Math.sin(s.clock*1.8);s.keeperY=101;return;}
+  if(s.phase==='result'){s.delay-=dt;if(s.delay<=0){if(s.shots===5){finish(s.points>=3,s.points+' de 5 gols');}else{s.phase='aim';s.clock=0;s.aimX=120;s.aimY=68;notice('Mire e chute na faixa verde!');}}return;}
+  const b=s.shot;b.t+=dt;s.keeper+=spClamp(b.guess-s.keeper,-119*dt,119*dt);s.keeperY+=spClamp(b.guessY-s.keeperY,-54*dt,54*dt);
+  if(b.t>=b.duration){
+   b.t=b.duration;s.shots++;const onGoal=b.x>=27&&b.x<=213&&b.y>=32&&b.y<=122;
+   const saved=Math.abs(b.x-s.keeper)<22&&Math.abs(b.y-(s.keeperY-8))<18;
+   if(onGoal&&!saved){s.points++;notice('GOOOL! '+s.points+' de '+s.shots);}
+   else notice((saved&&onGoal?'Defesa do goleiro!':'Chute para fora!')+' '+s.points+' de '+s.shots);
+   s.phase='result';s.delay=1.1;sync();
+  }
+ }
+ function volleyLaunch(fromX,fromY,target,side){
+  const t=2.0,g=144;
+  s.ball={x:fromX,y:fromY,vx:(target-fromX)/t,vy:(228-fromY-.5*g*t*t)/t,last:side};
+  s.oppReact=spRand(.35,.68);s.oppAimError=side===0?spRand(-29,29):0;s.delay=0;
+ }
+ function volleyServe(){
+  if(s.serveSide===0){volleyLaunch(s.x,164,spRand(145,211),0);}
+  else{volleyLaunch(s.op,159,spRand(38,104),1);}
+  notice('Mova-se e salte perto da bola!');
+ }
+ function jump(){
+  if(s.jump<1){s.jv=147;s.jump=1;}
+  s.armed=.95;
+ }
+ function volleyStep(dt){
+  if(s.jump>0||s.jv>0){s.jump+=s.jv*dt;s.jv-=285*dt;if(s.jump<=0){s.jump=0;s.jv=0;}}
+  if(s.oppJump>0||s.oppJV>0){s.oppJump+=s.oppJV*dt;s.oppJV-=285*dt;if(s.oppJump<=0){s.oppJump=0;s.oppJV=0;}}
+  s.armed=Math.max(0,s.armed-dt);
+  if(!s.ball){s.delay-=dt;if(s.delay<=0)volleyServe();return;}
+  const b=s.ball,previousX=b.x;
+  b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=144*dt;
+  if((previousX<120&&b.x>=120||previousX>120&&b.x<=120)&&b.y>139){b.x=previousX;b.vx*=-.55;b.vy=-35;}
+  s.oppReact=Math.max(0,s.oppReact-dt);
+  if(b.x>115&&b.vx>0&&s.oppReact===0){
+   const goal=spClamp(b.x+b.vx*.20+s.oppAimError,136,216);s.op+=spClamp(goal-s.op,-39*dt,39*dt);
+   if(s.oppJump<1&&b.vy>12&&b.y>112&&Math.abs(b.x-s.op)<25){s.oppJump=1;s.oppJV=142;}
+  }
+  const playerHand=228-s.jump-25,oppHand=228-s.oppJump-25;
+  if(b.last!==0&&b.x<119&&s.armed>0&&Math.abs(b.x-s.x)<28&&Math.abs(b.y-playerHand)<34){
+   volleyLaunch(s.x,Math.min(170,playerHand),s.x<65?spRand(190,218):spRand(135,160),0);s.armed=0;return;
+  }
+  if(b.last!==1&&b.x>121&&b.vy>0&&Math.abs(b.x-s.op)<13&&Math.abs(b.y-oppHand)<19){
+   volleyLaunch(s.op,Math.min(170,oppHand),spRand(25,108),1);return;
+  }
+  if(b.y>=229||b.x<7||b.x>233){const playerWins=(b.x<7||b.x>233)?b.last===1:b.x>=120;point(playerWins);}
+ }
+ function action(){if(mode==='penalty')shoot();if(mode==='volley')jump();}
+ function step(dt){s.hitFlash=Math.max(0,s.hitFlash-dt);if(mode==='tennis')tennisStep(dt);else if(mode==='penalty')penaltyStep(dt);else volleyStep(dt);}
+ function draw(){
+  if(mode==='tennis'){
+   tennisCourt(c);spPerson(c,s.op,s.opY,cpuColor,'tennis');spPerson(c,s.x,s.y,pColor,'tennis');
+   if(s.ball){spRect(c,s.ball.x-2,s.ball.y+5,5,2,'#294a31');spBall(c,s.ball.x,s.ball.y,4,'#e9ef6b');}
+   return;
+  }
+  if(mode==='penalty'){
+   penaltyCourt(c);spPerson(c,s.keeper,s.keeperY,'#f1c45a','jump');spPerson(c,120,245,pColor);
+   if(s.phase==='aim'){
+    const x=s.aimX,y=s.aimY;spRect(c,x-8,y-1,17,3,'#ffe99d');spRect(c,x-1,y-8,3,17,'#ffe99d');spBall(c,120,211,5,'#e9ebdc');
+   }else if(s.shot){const b=s.shot,t=Math.min(1,b.t/b.duration);spBall(c,120+(b.x-120)*t,211+(b.y-211)*t-24*Math.sin(t*Math.PI),5-t*2,'#e9ebdc');}
+   spRect(c,34,151,172,27,'#254a37');spText(c,'FORÇA DO CHUTE',120,158,'#fff0c1',8);
+   spRect(c,40,166,160,8,'#c66d52');spRect(c,76,166,107,8,'#9cd276');spRect(c,40+160*spClamp(s.phase==='aim'?s.power:s.shot?.power||0,0,1)-1,164,3,12,'#fff3cf');
+   for(let i=0;i<5;i++)spRect(c,90+i*13,185,9,5,i<s.shots?'#eee5b7':'#214833');return;
+  }
+  volleyCourt(c);spRect(c,s.x-8,230,16,2,'#b89963');spRect(c,s.op-8,230,16,2,'#b89963');
+  spPerson(c,s.x,228-s.jump,pColor,s.jump>0?'jump':'normal');spPerson(c,s.op,228-s.oppJump,cpuColor,s.oppJump>0?'jump':'normal');
+  if(s.ball){spBall(c,s.ball.x,s.ball.y,5,'#f5eee2');spRect(c,s.ball.x-1,s.ball.y-3,2,6,'#d9a65f');}
+ }
+ return {reset,move,action,step,draw,snapshot:()=>({...s})};
+}
+
 const arcadeModes={
  snake:{title:'Cobrinha',hint:'Coma os pontos sem bater nas paredes ou no próprio corpo.'},
  race:{title:'Corrida Retrô',hint:'Desvie dos carros coloridos. Quanto mais longe, maior a velocidade.'},
- chicken:{title:'Galinha na Rua',hint:'Atravesse a rua e chegue ao jardim do outro lado. Você tem três vidas.'}
+ chicken:{title:'Galinha na Rua',hint:'Atravesse a rua e chegue ao jardim do outro lado. Você tem três vidas.'},
+ tennis:{title:'Tênis',hint:'Mova o atleta para alcançar a bola. A rebatida é automática.'},
+ penalty:{title:'Pênaltis',hint:'Mire com o joystick e chute na faixa verde de força.'},
+ volley:{title:'Vôlei de Praia',hint:'Mova-se e salte quando a bola se aproximar.'}
 };
 function arcadeRecordKey(mode){
  const nick=avatarName.textContent.trim()||studentLogin.elements.username.value.trim()||'jogador';
@@ -1920,6 +2127,7 @@ function crossingCar(c,x,y,w,color,dir){
 
 function arcadePreview(canvas,mode){
  const c=canvas.getContext('2d');c.fillStyle='#142d28';c.fillRect(0,0,120,80);
+ if(arcadeSports.has(mode)){arcadeSportPreview(c,mode);return;}
  if(mode==='snake'){
   for(let x=0;x<120;x+=8)for(let y=0;y<80;y+=8){c.fillStyle=(x+y)%16?'#233e32':'#1b352e';c.fillRect(x,y,8,8);}
   c.fillStyle='#8edd61';for(const [x,y] of [[3,6],[4,6],[5,6],[5,5],[5,4],[6,4],[7,4]])c.fillRect(x*8+1,y*8+1,7,7);
@@ -1932,28 +2140,143 @@ function arcadePreview(canvas,mode){
   arcadeCar(c,25,5,19,28,'#ed635d');arcadeCar(c,75,21,19,28,'#edbe54');arcadeCar(c,50,49,19,28,'#45c6e8');
  }
 }
+// Arcade access is authoritative in the same Supabase project as the wallet.
+let arcadeAccess=null,arcadeBusy=false,arcadeRequestSeq=0;
+function arcadeNonce(){return crypto.randomUUID();}
+function fitArcadeAccess(data){
+ if(!Number.isInteger(data?.arcade_tokens)||data.arcade_tokens<0||data.arcade_tokens>4||typeof data.arcade_locked!=='boolean')throw new Error('Fliperama indisponível. Não houve confirmação do servidor.');
+ return {tokens:data.arcade_tokens,locked:data.arcade_locked,coins:data.state.coins};
+}
+async function arcadeCall(action,requestId=null){
+ if(arcadeBusy)throw new Error('Aguarde a operação em andamento.');
+ arcadeBusy=true;const seq=++arcadeRequestSeq;
+ if(action!=='status')byId('close').disabled=true;
+ try{
+  const result=await api('play/arcade',{p_action:action,p_request_id:requestId});
+  const access=fitArcadeAccess(result);
+  if(seq===arcadeRequestSeq){arcadeAccess=access;accept(result);}
+  return access;
+ }finally{
+  arcadeBusy=false;byId('close').disabled=false;
+ }
+}
+modal.addEventListener('cancel',event=>{if(arcadeBusy)event.preventDefault();});
+function arcadeTicketLabel(tokens){return tokens+' '+(tokens===1?'ficha':'fichas');}
+function arcadeClose(){
+ disposeArcade();if(modal.open)modal.close();
+}
+function arcadeBack(){
+ if(!arcadeAccess||arcadeAccess.tokens===0){arcadeClose();return;}
+ openArcadeHall();
+}
 function openArcade(){
+ disposeArcade();arcadeAccess=null;
+ byId('dialogTitle').textContent='Fliperama Mérit';
+ const root=block('section','','pv-arcade pv-arcade-rules');
+ const intro=block('div','','pv-arcade-rule-intro');
+ const portrait=block('figure','','pv-arcade-teacher');
+ const original=byId('tutorialBody').querySelector('.tutorial-portrait img');
+ if(original){portrait.append(assetImage(original.src,'Professora Vania'));}
+ portrait.append(block('figcaption','Professora Vania'));
+ const speech=block('div','','pv-arcade-rule-speech');
+ speech.append(block('strong','Olá! Vamos jogar com responsabilidade?'),block('p','Por 1 Merit Coin você recebe 4 fichas. Cada partida custa uma ficha. Quando elas acabarem, o fliperama fecha após a última partida.'),block('p','Se você tiver contas da casa vencidas, primeiro quite todas no Banco da Vila. Suas fichas ficam guardadas para quando voltar!'));
+ intro.append(portrait,speech);
+ const stats=block('div','','pv-arcade-rule-stats'),msg=block('p','Consultando sua carteira e as contas…','pv-arcade-rule-msg');
+ msg.setAttribute('role','status');
+ const choices=block('div','','pv-arcade-rule-choices');
+ root.append(intro,stats,msg,choices);
+ content.replaceChildren(root);
+ let purchaseNonce=null;
+ function active(){return modal.open&&content.contains(root);}
+ function render(access){
+  if(!active())return;
+  stats.replaceChildren(block('span','SALDO: '+access.coins+' MC'),block('span','FICHAS: '+access.tokens+'/4'));
+  choices.replaceChildren();
+  if(access.locked){
+   msg.textContent='🔒 Fliperama fechado: existem contas vencidas.';
+   choices.append(button('Ir ao Banco',()=>visit('bank',focusDestination),'primary'));
+  }else if(access.tokens>0){
+   msg.textContent='Você já tem '+arcadeTicketLabel(access.tokens)+'. Escolha sua diversão!';
+   choices.append(button('Entrar com '+arcadeTicketLabel(access.tokens),openArcadeHall,'primary'));
+  }else if(access.coins<1){
+   msg.textContent='Você precisa de 1 Merit Coin para comprar 4 fichas.';
+   choices.append(button('Ir à Escola',()=>visit('school',focusDestination),'primary'));
+  }else{
+   msg.textContent='1 Merit Coin = 4 fichas. Você só paga quando confirma.';
+   const buy=button('Comprar 4 fichas · 1 MC',async()=>{
+    if(arcadeBusy)return;
+    buy.disabled=true;msg.textContent='Confirmando a compra no Banco…';
+    purchaseNonce??=arcadeNonce();
+    try{
+     const result=await arcadeCall('buy',purchaseNonce);
+     if(!active())return;
+     purchaseNonce=null;render(result);
+    }catch(error){if(active()){msg.textContent=error.message||'Não foi possível confirmar. Tente novamente.';buy.disabled=false;}}
+   },'primary');
+   choices.append(buy);
+  }
+  choices.append(button('Voltar à vila',arcadeClose));
+ }
+ async function check(){
+  if(!active())return;
+  try{render(await arcadeCall('status'));}
+  catch(error){if(active()){msg.textContent=error.message||'Não foi possível consultar o Banco.';choices.replaceChildren(button('Tentar novamente',check,'primary'),button('Voltar à vila',arcadeClose));}}
+ }
+ void check();
+}
+
+async function openArcadeHall(){
+ if(arcadeBusy)return;
+ const previous=content.firstElementChild;
+ try{
+  const access=await arcadeCall('status');
+  if(!modal.open||content.firstElementChild!==previous)return;
+  if(access.locked||access.tokens<1){openArcade();return;}
+  renderArcadeHall();
+ }catch(error){
+  if(modal.open&&content.firstElementChild===previous){
+   const notice=content.querySelector('.pv-arcade-rule-msg,.pv-arcade-status');
+   if(notice)notice.textContent=error.message||'Não foi possível verificar as contas.';
+  }
+ }
+}
+function renderArcadeHall(){
  disposeArcade();
  byId('dialogTitle').textContent='Fliperama Mérit';
- const root=block('section','','pv-arcade');
+ const root=block('section','','pv-arcade pv-arcade-hall');
  const banner=block('div','','pv-arcade-banner');
- banner.append(block('strong','Escolha sua máquina'),block('span','ENTRADA GRÁTIS','pv-arcade-free'));
+ banner.append(block('strong','Escolha sua máquina'),block('span','🎟 '+arcadeTicketLabel(arcadeAccess.tokens),'pv-arcade-free'));
  const grid=block('div','','pv-arcade-grid');
  for(const [mode,info] of Object.entries(arcadeModes)){
   const tile=button('',()=>playArcade(mode),'pv-arcade-machine');
   const preview=document.createElement('canvas');preview.width=120;preview.height=80;preview.setAttribute('aria-hidden','true');arcadePreview(preview,mode);
-  tile.append(preview,block('strong',info.title),block('small','Recorde: '+arcadeRecord(mode)));grid.append(tile);
+  const cabinet=block('span','','pv-arcade-cabinet');cabinet.append(preview,block('span','','pv-arcade-cabinet-controls'));
+  tile.append(block('strong',info.title),cabinet,block('small','Recorde: '+arcadeRecord(mode)));grid.append(tile);
  }
- root.append(banner,grid,block('p','Jogue por diversão. Nenhuma moeda será cobrada ou concedida. Recordes ficam neste dispositivo.'),button('Voltar à vila',()=>modal.close()));
+ root.append(banner,grid,block('p','Cada partida usa 1 ficha. As fichas não utilizadas ficam na sua conta.'),button('Voltar à vila',()=>modal.close()));
  content.replaceChildren(root);
+ const hallCheck=setInterval(async()=>{
+  if(arcadeBusy||document.hidden||!modal.open||!content.contains(root))return;
+  try{
+   const access=await arcadeCall('status');
+   if(!modal.open||!content.contains(root))return;
+   if(access.locked||access.tokens<1){openArcade();return;}
+   banner.lastElementChild.textContent='🎟 '+arcadeTicketLabel(access.tokens);
+  }catch{
+   if(modal.open&&content.contains(root))openArcade();
+  }
+ },30000);
+ disposeArcade=()=>{clearInterval(hallCheck);disposeArcade=()=>{};};
 }
 function playArcade(mode){
+ if(!arcadeAccess||arcadeAccess.locked||arcadeAccess.tokens<1){openArcade();return;}
  disposeArcade();
  const info=arcadeModes[mode];
  byId('dialogTitle').textContent='Fliperama · '+info.title;
  const root=block('section','','pv-arcade pv-arcade-play');
  const hud=block('div','','pv-arcade-score'),scoreLabel=block('span','PONTOS 0'),recordLabel=block('span','RECORDE '+arcadeRecord(mode)),lifeLabel=block('span');
- hud.append(scoreLabel,recordLabel);if(mode==='chicken')hud.append(lifeLabel);
+ const ticketLabel=block('span','🎟 '+arcadeTicketLabel(arcadeAccess.tokens));
+ hud.append(scoreLabel,recordLabel,ticketLabel);if(mode==='chicken'||arcadeSports.has(mode))hud.append(lifeLabel);
  const canvas=document.createElement('canvas');canvas.width=240;canvas.height=264;canvas.className='pv-arcade-screen';canvas.setAttribute('aria-label',info.title+' — área do jogo');
  const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
  const status=block('p','Pressione Jogar para começar.','pv-arcade-status');status.setAttribute('role','status');
@@ -1962,16 +2285,19 @@ function playArcade(mode){
  const stage=block('div','','pv-arcade-stage');stage.append(canvas);
  const bottom=block('div','','pv-arcade-bottom');
  const actions=block('div','','pv-arcade-actions');
- const start=button('Jogar',()=>{if(state==='running')return;if(state==='paused'){resume();return;}reset();resume();},'primary');
- const pause=button('Pausar',()=>{if(state==='running')suspend();else if(state==='paused')resume();});
+ const start=button('Jogar · 1 ficha',()=>{void startRound();},'primary');
+ const pause=button('Pausar',()=>{if(state==='running')suspend();else if(state==='paused')void startRound();});
  pause.disabled=true;
- const back=button('← Máquinas',openArcade);
- actions.append(start,pause,back);
+ const back=button('← Máquinas',()=>{if(!arcadeBusy)arcadeBack();});
+ const sportAction=(mode==='penalty'||mode==='volley')?button(mode==='penalty'?'Chutar':'Saltar / Rebater',()=>{if(state==='running'){sports.action();draw();}},'pv-arcade-sport-action'):null;
+ if(sportAction){sportAction.disabled=true;actions.append(sportAction);}actions.append(start,pause,back);
  let state='ready',score=0,best=arcadeRecord(mode),raf=null,last=null,acc=0,body,food,dir,nextDir,turnUsed,lane,cars,travel,spawnAt;
+ let roundNonce=null,closeTimer=null,checkTimer=null,lastTicket=false;
  let chickenX=6,chickenY=11,lives=3,round=1,crossTraffic=[],held=null,heldTimer=0,pointer=null;
  const trafficRows=[2,3,4,6,7,8,9];
  const abort=new AbortController(),signal=abort.signal;
  const cols=20,rows=22,cell=12,lanes=[55,104,153,202],carW=28,carH=44,playerY=211;
+ const sports=arcadeSports.has(mode)?createArcadeSport(mode,c,(points,extra)=>{score=points;lifeLabel.textContent=extra;updateScore();},message=>{status.textContent=message;},(won,result)=>finish(won,result)):null;
  function updateScore(){scoreLabel.textContent='PONTOS '+score;if(mode==='chicken')lifeLabel.textContent='VIDAS '+lives+' · FASE '+round;if(score>best){best=arcadeRecord(mode,score);recordLabel.textContent='RECORDE '+best;}}
  function initTraffic(){crossTraffic=trafficRows.flatMap((row,i)=>[0,1].map(j=>({row,x:(i*47+j*143)%288-35,w:32+(i%3)*4,dir:i%2===0?1:-1,speed:36+(i%4)*9,color:['#ec6c60','#eac764','#8cb8ef','#a298d9','#72c48d','#f4a467','#df88b6'][i]})));}
  function placeFood(){
@@ -1980,28 +2306,62 @@ function playArcade(mode){
  }
  function reset(){
   score=0;acc=0;last=null;body=[{x:10,y:11},{x:9,y:11},{x:8,y:11}];dir={x:1,y:0};nextDir=dir;turnUsed=false;placeFood();
-  lane=1;cars=[];travel=0;spawnAt=0.65;chickenX=6;chickenY=11;lives=3;round=1;initTraffic();releaseJoy();updateScore();draw();
+  lane=1;cars=[];travel=0;spawnAt=0.65;chickenX=6;chickenY=11;lives=3;round=1;initTraffic();releaseJoy();if(sports)sports.reset();updateScore();draw();
+ }
+ async function startRound(){
+  if(state==='running'||arcadeBusy||disposed)return;
+  if(state!=='paused'&&state!=='ready'&&state!=='over')return;
+  if(state==='over'&&lastTicket){arcadeClose();return;}
+  const resuming=state==='paused';
+  start.disabled=true;back.disabled=true;
+  status.textContent=resuming?'Verificando as contas…':'Validando 1 ficha no Banco…';
+  if(!resuming)roundNonce??=arcadeNonce();
+  try{
+   const access=await arcadeCall(resuming?'status':'consume',resuming?null:roundNonce);
+   if(disposed||!modal.open||!content.contains(root))return;
+   ticketLabel.textContent='🎟 '+arcadeTicketLabel(access.tokens);
+   if(access.locked){openArcade();return;}
+   if(!resuming){roundNonce=null;lastTicket=access.tokens===0;reset();}
+   resume();
+  }catch(error){
+   if(disposed||!modal.open||!content.contains(root))return;
+   status.textContent=error.message||'Não foi possível confirmar a ficha. Tente novamente.';
+   start.disabled=false;
+   if(error.status===409){roundNonce=null;openArcade();return;}
+  }finally{if(!disposed)back.disabled=false;}
+ }
+ async function checkArcadeDuringRound(){
+  if(disposed||arcadeBusy||!modal.open||!content.contains(root)||document.hidden)return;
+  try{
+   const access=await arcadeCall('status');
+   if(disposed||!modal.open||!content.contains(root))return;
+   ticketLabel.textContent='🎟 '+arcadeTicketLabel(access.tokens);
+   if(access.locked){openArcade();return;}
+  }catch(error){
+   if(!disposed&&state==='running'){suspend();status.textContent='Conexão interrompida. Verifique as contas para continuar.';}
+  }
  }
  function stopFrame(){if(raf!==null)cancelAnimationFrame(raf);raf=null;last=null;}
- function suspend(){if(state!=='running')return;state='paused';releaseJoy();stopFrame();status.textContent='Pausado';start.textContent='Continuar';start.disabled=false;pause.disabled=true;pause.textContent='Pausar';}
- function resume(){if(!modal.open||!content.contains(root)||document.hidden)return;state='running';last=null;status.textContent=info.hint;start.textContent='Jogando';start.disabled=true;pause.disabled=false;pause.textContent='Pausar';if(raf===null)raf=requestAnimationFrame(frame);}
- function finish(win=false){state='over';releaseJoy();stopFrame();status.textContent=(win?'Você venceu!':'Fim de jogo!')+' Pontos: '+score;start.textContent='Jogar novamente';start.disabled=false;pause.disabled=true;pause.textContent='Pausar';}
+ function suspend(){if(state!=='running')return;state='paused';releaseJoy();stopFrame();if(sportAction)sportAction.disabled=true;status.textContent='Pausado';start.textContent='Continuar';start.disabled=false;pause.disabled=true;pause.textContent='Pausar';}
+ function resume(){if(!modal.open||!content.contains(root)||document.hidden)return;state='running';last=null;if(sportAction)sportAction.disabled=false;status.textContent=info.hint+(lastTicket?' · Última ficha!':'');start.textContent='Jogando';start.disabled=true;pause.disabled=false;pause.textContent='Pausar';if(raf===null)raf=requestAnimationFrame(frame);}
+ function finish(win=false,result=null){state='over';releaseJoy();stopFrame();if(sportAction)sportAction.disabled=true;status.textContent=(win?'Você venceu!':'Fim de jogo!')+(result?' '+result:' Pontos: '+score);start.textContent='Jogar novamente · 1 ficha';start.disabled=false;pause.disabled=true;pause.textContent='Pausar';if(lastTicket||arcadeAccess?.tokens===0){lastTicket=true;start.disabled=true;back.textContent='← Sair';status.textContent+=' · Fichas esgotadas. Fliperama fechando…';closeTimer=setTimeout(arcadeClose,2800);}}
  function direction(key){
   if(state!=='running')return;
   if(mode==='race'){if(key==='left')lane=Math.max(0,lane-1);if(key==='right')lane=Math.min(lanes.length-1,lane+1);draw();return;}
   const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[key];
+  if(sports){if(d){sports.move(d);draw();}return;}
   if(mode==='chicken'){if(!d)return;chickenX=Math.max(0,Math.min(11,chickenX+d[0]));chickenY=Math.max(0,Math.min(11,chickenY+d[1]));if(chickenY===0){score+=100;round++;chickenX=6;chickenY=11;initTraffic();updateScore();status.textContent='Travessia completa! Fase '+round+'.';}else checkCrossing();draw();return;}
   if(!d||turnUsed||d[0]===-dir.x&&d[1]===-dir.y)return;
   if(d[0]===dir.x&&d[1]===dir.y)return;
   nextDir={x:d[0],y:d[1]};turnUsed=true;
  }
  for(const [key,symbol,aria] of [['left','◀','Esquerda'],['up','▲','Cima'],['down','▼','Baixo'],['right','▶','Direita']]){
-  if(mode==='race'&&(key==='up'||key==='down'))continue;
+  if((mode==='race'||mode==='volley')&&(key==='up'||key==='down'))continue;
   const b=button(symbol,()=>direction(key),'pv-arcade-dir');b.setAttribute('aria-label',aria);b.setAttribute('data-dir',key);controls.append(b);
  }
  controls.append(knob);
  function releaseJoy(){const old=pointer;pointer=null;held=null;heldTimer=0;controls.classList.remove('active');controls.style.setProperty('--pv-jx','0px');controls.style.setProperty('--pv-jy','0px');if(old!==null&&controls.hasPointerCapture?.(old))controls.releasePointerCapture(old);}
- function moveJoy(event){const r=controls.getBoundingClientRect();let x=event.clientX-r.left-r.width/2,y=event.clientY-r.top-r.height/2;if(mode==='race')y=0;const len=Math.hypot(x,y),max=r.width*.27,k=len?Math.min(1,max/len):1;controls.style.setProperty('--pv-jx',x*k+'px');controls.style.setProperty('--pv-jy',y*k+'px');const key=len<r.width*.10?null:Math.abs(x)>=Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down');if(key!==held){held=key;heldTimer=.19;if(key)direction(key);}}
+ function moveJoy(event){const r=controls.getBoundingClientRect();let x=event.clientX-r.left-r.width/2,y=event.clientY-r.top-r.height/2;if(mode==='race'||mode==='volley')y=0;const len=Math.hypot(x,y),max=r.width*.27,k=len?Math.min(1,max/len):1;controls.style.setProperty('--pv-jx',x*k+'px');controls.style.setProperty('--pv-jy',y*k+'px');const key=len<r.width*.10?null:Math.abs(x)>=Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down');if(key!==held){held=key;heldTimer=.19;if(key)direction(key);}}
  controls.addEventListener('pointerdown',event=>{if(pointer!==null||event.button!==0)return;event.preventDefault();pointer=event.pointerId;controls.setPointerCapture(pointer);controls.classList.add('active');moveJoy(event);},{signal});
  controls.addEventListener('pointermove',event=>{if(event.pointerId===pointer)moveJoy(event);},{signal});
  for(const name of ['pointerup','pointercancel','lostpointercapture'])controls.addEventListener(name,event=>{if(event.pointerId===pointer)releaseJoy();},{signal});
@@ -2025,6 +2385,7 @@ function playArcade(mode){
   for(const car of crossTraffic){car.x+=car.dir*Math.min(126,car.speed+(round-1)*7)*dt;if(car.dir>0&&car.x>240+16)car.x-=288;if(car.dir<0&&car.x+car.w<-16)car.x+=288;}checkCrossing();
  }
  function draw(){
+  if(sports){sports.draw();return;}
   if(mode==='snake'){
    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){c.fillStyle=(x+y)%2?'#1d392f':'#244438';c.fillRect(x*cell,y*cell,cell,cell);}
    if(food){c.fillStyle='#ff6b5d';c.fillRect(food.x*cell+2,food.y*cell+2,8,8);c.fillStyle='#ffeea8';c.fillRect(food.x*cell+3,food.y*cell+2,3,2);}
@@ -2047,7 +2408,7 @@ function playArcade(mode){
   const dt=last===null?0:Math.min((now-last)/1000,.05);last=now;
   if(held){heldTimer-=dt;if(heldTimer<=0){heldTimer=.16;direction(held);}}
   if(state!=='running')return;
-  if(mode==='snake'){acc+=dt;const tick=Math.max(.068,.17-score*.00055);if(acc>=tick){acc-=tick;snakeStep();}}else if(mode==='chicken')crossingStep(dt);else raceStep(dt);
+  if(sports){sports.step(dt);}else if(mode==='snake'){acc+=dt;const tick=Math.max(.068,.17-score*.00055);if(acc>=tick){acc-=tick;snakeStep();}}else if(mode==='chicken')crossingStep(dt);else raceStep(dt);
   draw();if(state==='running')raf=requestAnimationFrame(frame);
  }
  const keys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
@@ -2055,13 +2416,14 @@ function playArcade(mode){
   if(!modal.open||!content.contains(root)||event.altKey||event.ctrlKey||event.metaKey)return;
   const key=event.key.length===1?event.key.toLowerCase():event.key;
   if(keys[key]){event.preventDefault();if(!event.repeat||mode!=='snake')direction(keys[key]);}
+  if(sportAction&&key===' '&&state==='running'&&!event.repeat){event.preventDefault();sports.action();draw();}
  },{signal});
  window.addEventListener('blur',suspend,{signal});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();},{signal});
  let disposed=false,ownsFullscreen=false;
  modal.classList.add('pv-arcade-full');
- disposeArcade=()=>{disposed=true;releaseJoy();stopFrame();abort.abort();modal.classList.remove('pv-arcade-full');if(ownsFullscreen&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});disposeArcade=()=>{};};
- bottom.append(controls,actions);root.append(hud,stage,status,bottom);content.replaceChildren(root);reset();
+ disposeArcade=()=>{disposed=true;clearTimeout(closeTimer);clearInterval(checkTimer);releaseJoy();stopFrame();abort.abort();modal.classList.remove('pv-arcade-full');if(ownsFullscreen&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});disposeArcade=()=>{};};
+ bottom.append(controls,actions);root.append(hud,stage,status,bottom);content.replaceChildren(root);reset();checkTimer=setInterval(checkArcadeDuringRound,30000);
  if(!document.fullscreenElement&&document.fullscreenEnabled&&document.documentElement.requestFullscreen){try{Promise.resolve(document.documentElement.requestFullscreen()).then(()=>{ownsFullscreen=true;if(disposed&&!modal.classList.contains('pv-arcade-full')&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});}).catch(()=>{});}catch{}}
 }
 
@@ -3340,7 +3702,7 @@ const TUTORIALS={
  realtor:{title:'Imobiliária',lead:'Aqui começa a conquista da sua casa!',steps:()=>[['Junte moedas','Confira o valor do aluguel na Imobiliária. Caso faltem moedas, volte à Escola.'],['Alugue a casa','Pague o primeiro aluguel para receber a chave. A casa começa vazia e você pode mobiliá-la aos poucos.'],['Cuide do orçamento','Depois de alugar, acompanhe as contas semanais no Banco.']]},
  shop:{title:'Loja · Merit Magazine',lead:'Transforme sua casa no lugar dos seus sonhos!',steps:()=>[['Escolha seus itens','Explore os cômodos e veja os preços dos móveis, eletrônicos e itens de lazer. Alguns itens têm opções de cor.'],['Planeje a compra','Confira seu saldo e reserve moedas para as contas da semana. Os móveis aparecem na sua casa após a compra.'],['Mantenha as contas em dia','Se houver contas vencidas, a Loja fica bloqueada até que você as pague.']]},
  house:{title:'Minha casa',lead:'Este é o seu espaço de conquistas!',steps:()=>[['Explore a casa','Use o joystick ou as setas para caminhar e ajuste o zoom para ver os detalhes.'],['Acompanhe suas conquistas','Compre itens na Loja para preencher a casa. No Resumo, veja o que já conquistou.'],['Receba visitas','No Mural, abra ou feche sua casa para visitas e escolha quais recados publicar. Mantenha as contas em dia para andar pela casa.']]},
- arcade:{title:'Fliperama',lead:'Faça uma pausa e divirta-se!',steps:()=>[['Escolha uma máquina','Jogue Cobrinha, Corrida Retrô ou Galinha na Rua.'],['Divirta-se sem gastar','A entrada e as partidas são gratuitas.']]},
+ arcade:{title:'Fliperama',lead:'Faça uma pausa e divirta-se!',steps:()=>[['Escolha uma máquina','Escolha entre Cobrinha, Corrida Retrô, Galinha na Rua, Tênis, Pênaltis e Vôlei de Praia.'],['Planeje suas fichas','1 Merit Coin compra 4 fichas. Cada partida custa 1 ficha. Contas vencidas bloqueiam o acesso.']]},
  square:{title:'Praça Central',lead:'A praça é um ponto de encontro da Vila Mérit.',steps:()=>[['Explore a vila','Use a praça como referência para conhecer os caminhos, as construções e os lugares do mapa.'],['Escolha um objetivo','Abra o Menu para ir à Escola, ao Banco, à Loja ou à sua casa.']]},
  visits:{title:'Visitar casas',lead:'Conheça o que seus colegas estão construindo!',steps:()=>[['Encontre um morador','Pesquise pelo apelido ou escolha uma casa aberta para visitas.'],['Explore a casa do colega','Conheça os itens e as conquistas do morador, sem alterar nada.'],['Deixe um recado respeitoso','O dono da casa decide se publica seu recado. Mensagens ofensivas não são permitidas e a administração também acompanha os murais.']]},
  avatar:{title:'Personalizar avatar',lead:'Dê ao personagem um estilo que combine com você!',steps:()=>[['Escolha a aparência','Personalize o personagem com as opções de cabelo, pele e roupa disponíveis.'],['Salve sua escolha','Continue explorando a vila com seu avatar. Alterar a aparência não apaga seu progresso.']]}
@@ -3413,7 +3775,7 @@ const MENU_PLACES={
  shop:{title:'Loja',detail:'Móveis, eletrônicos e mais',pos:'82% 20%'},
  house:{title:'Minha casa',detail:'Seu espaço e suas conquistas',pos:'13% 52%'},
  square:{title:'Praça Central',detail:'Explore a vila',pos:'82% 57%'},
- arcade:{title:'Fliperama',detail:'3 jogos · grátis',pos:'90% 29%'}
+ arcade:{title:'Fliperama',detail:'6 jogos · 4 fichas / 1 MC',pos:'90% 29%'}
 };
 for (const key of ['school','bank','shop','house','realtor','square','arcade']) {
   const place=locations[key];
