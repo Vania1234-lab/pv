@@ -18,16 +18,21 @@
   $('commercialMode').textContent=config.enabled?'Demonstrações e vencimentos ativos':'Controle comercial desligado';
  }
  function setSelection(){
-  $('eduSelected').textContent=checked.size+' aluno(s) selecionado(s) — a seleção permanece ao alterar filtros.';
+  const shownSelected=visible.filter(id=>checked.has(id)).length,hiddenSelected=checked.size-shownSelected;
+  $('eduSelected').textContent=checked.size+' aluno(s) selecionado(s)'+(hiddenSelected?' — '+hiddenSelected+' fora dos filtros atuais.':' — a seleção permanece ao alterar filtros.');
+  $('eduSelectAll').disabled=educationBusy||visible.length===0;
   for(const id of ['eduGrant','eduRevoke'])$(id).disabled=educationBusy||checked.size===0;
  }
  function render(){
-  const search=$('commercialSearch').value.toLowerCase().trim(),filter=$('commercialFilter').value;
+  const search=$('commercialSearch').value.toLowerCase().trim(),filter=$('commercialFilter').value,modality=$('commercialModality').value;
   visible=[];
   list.replaceChildren();
   for(const s of students){
    const l=licenses.get(s.id);const identity=(s.login_code||s.username||s.id).toUpperCase(),name=s.username||'';
-   if(search&&!(identity+' '+name+' '+(l?.institution||'')).toLowerCase().includes(search)||filter&&l?.state!==filter)continue;
+   const educationActive=l?.education_active??s.education_active;
+   const studentModality=educationActive===true||l?.state==='educational'?'educational':educationActive===false?'commercial':'unknown';
+   if((search&&!(identity+' '+name+' '+(l?.institution||'')).toLowerCase().includes(search))
+     ||(filter&&l?.state!==filter)||(modality&&studentModality!==modality))continue;
    visible.push(s.id);
    const tr=document.createElement('tr');const controls=document.createElement('div');controls.className='student-actions';
    controls.append(button('Gerenciar acesso',()=>open(s,l)));
@@ -41,6 +46,7 @@
    for(const cell of [identity+(name&&name.toUpperCase()!==identity?' — '+name:''),label[l?.state]||'—',l?.demo_started_at?timestamp(l.demo_started_at):'—',l?.state==='educational'?dateOnly(l.education_valid_until):l?.paid_until?dateOnly(l.paid_until):l?.expires_at?timestamp(l.expires_at):'—',l?.remaining_days??'—',controls,education,cb])tr.append(td(cell));
    list.append(tr);
   }
+  $('commercialResultCount').textContent=visible.length+' de '+students.length+' aluno(s) — resultado dos filtros.';
   if(!list.children.length){const row=document.createElement('tr'),c=td('Nenhum aluno encontrado.');c.colSpan=8;row.append(c);list.append(row);}
   setSelection();
  }
@@ -92,7 +98,8 @@
   if(!ids.length||ids.length>500){feedback('Selecione de 1 a 500 alunos.');return;}
   if(action==='grant'&&!until){feedback('Informe a data de validade.');return;}
   const text=action==='grant'?'Liberar gratuitamente até '+dateOnly(until):'Retirar gratuidade e voltar às regras de cobrança';
-  if(!confirm(text+' para '+ids.length+' aluno(s)? Pagamentos e progresso não serão alterados.'))return;
+  const hiddenCount=individual?0:ids.filter(id=>!visible.includes(id)).length;
+  if(!confirm(text+' para '+ids.length+' aluno(s)?'+(hiddenCount?' Atenção: '+hiddenCount+' selecionado(s) estão fora dos filtros atuais.':'')+' Pagamentos e progresso não serão alterados.'))return;
   educationBusy=true;setSelection();
   const buttons=[...dialog.querySelectorAll('button')],previous=buttons.map(b=>b.disabled);
   buttons.forEach(b=>b.disabled=true);
@@ -110,6 +117,6 @@
  $('commercialPaid').addEventListener('click',()=>change('paid'));
  $('commercialClose').addEventListener('click',()=>dialog.close());
  $('commercialReload').addEventListener('click',load);
- $('commercialSearch').addEventListener('input',render);$('commercialFilter').addEventListener('change',render);
+ $('commercialSearch').addEventListener('input',render);$('commercialFilter').addEventListener('change',render);$('commercialModality').addEventListener('change',render);
  document.querySelector('[data-view=commercial]').addEventListener('click',load);
 })();
