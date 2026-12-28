@@ -112,6 +112,9 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 .house-items img{width:42px;height:42px;object-fit:contain;flex:none}
 .house-mural-actions{display:flex;flex-wrap:wrap;gap:6px}
 .house-mural-actions button{padding:7px 10px}
+#modal [data-house-tab="mural"][data-pending="true"]{background:#f8ce75;color:#462b10;border-color:#9e5d1c}
+#modal .house-mural-count{color:#693b15;font-weight:750;overflow-wrap:anywhere}
+#modal .house-visitors .guest-pending{color:#71440f;font-weight:650}
 .house-visitors time{display:block;font-size:.83rem}
 .house-visitors .guest-message{margin-top:5px;white-space:pre-wrap}
 @media(max-width:850px),(max-height:480px),(pointer:coarse){
@@ -3075,6 +3078,7 @@ function renderHouse(state,visitorTo='') {
   const footer = block('div','','house-footer');
   footer.append(note);
   const houseActions = block('div','','actions');
+  let muralController=null;
   if (visitorTo) {
     footer.classList.add('house-visit-actions');
     houseActions.append(button('Deixar recado',()=>writeGuestNote(visitorTo),'primary'),
@@ -3101,6 +3105,7 @@ function renderHouse(state,visitorTo='') {
         stopWalking();
         setSection(key);
         if (key==='house') view.focus({preventScroll:true});
+        if (key==='mural') muralController?.refresh();
       });
       tab.dataset.houseTab=key;
       choices.push([key,tab]);
@@ -3110,7 +3115,9 @@ function renderHouse(state,visitorTo='') {
     toolbar.prepend(screens);
     const summary=renderHouseSummary(state,owned);
     if (!owned.length) summary.append(button('Ir à Merit Magazine',()=>visit('shop',focusDestination),'primary house-summary-shop'));
-    layout.append(summary,view,renderHouseMural());
+    muralController=renderHouseMural(choices.find(([key])=>key==='mural')[1]);
+    layout.append(summary,view,muralController.panel);
+    muralController.start();
     content.append(toolbar,layout,footer);
   }
   if (visitorTo) modal.dataset.houseSection='house';
@@ -3375,6 +3382,7 @@ function renderHouse(state,visitorTo='') {
   refreshHouseRestriction();
   disposeHouse = ()=>{
     houseOpen = false;
+    muralController?.dispose();
     stopWalking();
     walkEvents.abort();
     refreshHouseAvatar=()=>{};
@@ -3508,11 +3516,16 @@ function writeGuestNote(nickname) {
   const notice=statusLine(section);
   form.addEventListener('submit',async event=>{
     event.preventDefault();
+    if (send.disabled) return;
+    const message=note.value.trim();
+    if (!message) {notice.textContent='Escreva um recado antes de enviar.';note.focus();return;}
     send.disabled=true;
+    notice.textContent='Enviando recado…';
     try {
-      await social('leave',{nickname,message:note.value});
+      const result=await social('leave',{nickname,message});
+      if (result?.queued!==true) throw new Error('O servidor não confirmou o envio. Confira com o morador antes de tentar novamente.');
       form.hidden=true;
-      notice.textContent='Recado enviado. O morador pode aceitar ou recusar no mural.';
+      notice.textContent='Recado registrado! Ele está aguardando a aprovação do morador.';
     } catch(error) {
       showError(notice,error);
       send.disabled=false;
@@ -3561,7 +3574,7 @@ function renderHouseSummary(state,owned) {
   return panel;
 }
 
-function renderHouseMural() {
+function renderHouseMural(muralTab) {
   const panel=block('aside','','house-panel house-mural');
   panel.setAttribute('aria-labelledby','houseMuralTitle');
   const title=block('h3','Mural de visitas');
@@ -3571,7 +3584,9 @@ function renderHouseMural() {
   toggle.hidden=true;
   const refresh=button('Atualizar mural',()=>load());
   controls.append(toggle,refresh);
-  panel.append(title,controls);
+  const count=block('p','','house-mural-count');
+  count.setAttribute('role','status');
+  panel.append(title,controls,count);
   const notice=statusLine(panel);
   const pendingHeading=block('h4','Recados para decidir');
   pendingHeading.hidden=true;
@@ -3581,6 +3596,10 @@ function renderHouseMural() {
   panel.append(pendingHeading,pending,list);
   let isOpen=false;
   let busy=false;
+  let disposed=false;
+  let timer=null;
+  let lastSnapshot=null;
+  const events=new AbortController();
   function renderPending(notes) {
     pendingHeading.hidden=pending.hidden=!notes.length;
     pending.replaceChildren();
@@ -3592,7 +3611,13 @@ function renderHouseMural() {
       accept.setAttribute('aria-label','Aceitar recado de '+note.author);
       reject.setAttribute('aria-label','Recusar recado de '+note.author);
       actions.append(accept,reject);
-      item.append(block('strong',note.author),block('p',note.message,'guest-message'),actions);
+      item.append(block('strong',note.author));
+      if (note.created_at && Number.isFinite(Date.parse(note.created_at))) {
+        const time=block('time',houseDate.format(new Date(note.created_at)),'muted');
+        time.dateTime=note.created_at;
+        item.append(time);
+      }
+      item.append(block('p',note.message,'guest-message'),actions);
       pending.append(item);
     }
   }
@@ -3600,12 +3625,19 @@ function renderHouseMural() {
     isOpen=data.is_open;
     toggle.textContent=isOpen?'Fechar para visitas':'Abrir para visitas';
     toggle.hidden=false;
-    renderPending(data.pending_notes??[]);
+    const pendingNotes=data.pending_notes??[];
+    const pendingAuthors=new Set(pendingNotes.map(note=>note.author));
+    const total=pendingNotes.length;
+    count.textContent=total===0?'Nenhum recado aguardando aprovação.':total+' recado'+(total===1?' pendente':'s pendentes')+' de aprovação.';
+    muralTab.textContent=total?'Mural ('+total+')':'Mural';
+    muralTab.dataset.pending=String(total>0);
+    muralTab.setAttribute('aria-label',total?'Mural: '+total+' recados pendentes':'Mural');
+    renderPending(pendingNotes);
     const guests=new Map();
     for (const visit of data.visits??[]) {
       guests.set(visit.visitor,{visitedAt:visit.visited_at,notes:[]});
     }
-    for (const note of data.notes) {
+    for (const note of data.notes??[]) {
       if (!guests.has(note.author)) guests.set(note.author,{notes:[]});
       guests.get(note.author).notes.push(note);
     }
@@ -3613,33 +3645,38 @@ function renderHouseMural() {
     for (const [nickname,guest] of guests) {
       const item=block('li','','social-note');
       item.append(block('strong',nickname));
-      if (guest.visitedAt) {
+      if (guest.visitedAt && Number.isFinite(Date.parse(guest.visitedAt))) {
         const time=block('time',houseDate.format(new Date(guest.visitedAt)),'muted');
         time.dateTime=guest.visitedAt;
         item.append(time);
       }
       for (const note of guest.notes) item.append(block('p',note.message,'guest-message'));
-      if (!guest.notes.length) item.append(block('p','Visitou sem recado publicado.','muted'));
+      if (pendingAuthors.has(nickname)) item.append(block('p','Recado aguardando sua aprovação.','guest-pending'));
+      else if (!guest.notes.length) item.append(block('p','Visitou sem recado publicado.','muted'));
       list.append(item);
     }
     if (!guests.size) list.append(block('li','Você ainda não recebeu visitas ou recados.','muted'));
   }
-  async function load(action='my',input={}) {
-    if (busy) return;
+  async function load(action='my',input={},quiet=false) {
+    if (busy || disposed) return;
     busy=true;
     toggle.disabled=true;
     refresh.disabled=true;
     for (const button of pending.querySelectorAll('button')) button.disabled=true;
-    notice.textContent='Carregando mural…';
+    if (!quiet) notice.textContent='Carregando mural…';
     try {
-      render(await social(action,input));
+      const data=await social(action,input);
+      if (disposed) return;
+      if (!data || typeof data.is_open!=='boolean' || !Array.isArray(data.notes) || !Array.isArray(data.visits) || !Array.isArray(data.pending_notes)) throw new Error('O servidor não retornou o mural completo. Tente atualizar.');
+      const snapshot=JSON.stringify(data);
+      if (snapshot!==lastSnapshot) {render(data);lastSnapshot=snapshot;}
       if (action==='owner_review') {
         notice.textContent=input.decision==='approved' ? 'Recado aceito e publicado no seu mural.' : 'Recado recusado.';
       } else {
         notice.textContent=isOpen ? 'Sua casa está aberta para visitas.' : 'Sua casa está fechada para visitas.';
       }
     } catch(error) {
-      showError(notice,error);
+      if (!disposed) showError(notice,error);
     } finally {
       busy=false;
       toggle.disabled=false;
@@ -3647,8 +3684,17 @@ function renderHouseMural() {
       for (const button of pending.querySelectorAll('button')) button.disabled=false;
     }
   }
-  load();
-  return panel;
+  const refreshNow=()=>{if (!document.hidden && panel.isConnected && modal.open) load('my',{},true);};
+  return {panel,refresh:()=>load(),start(){
+    load();
+    timer=setInterval(refreshNow,30000);
+    document.addEventListener('visibilitychange',refreshNow,{signal:events.signal});
+    window.addEventListener('focus',refreshNow,{signal:events.signal});
+  },dispose(){
+    disposed=true;
+    clearInterval(timer);
+    events.abort();
+  }};
 }
 
 const spriteFrames = new Map();
