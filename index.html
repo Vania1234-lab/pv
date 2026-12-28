@@ -702,6 +702,14 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </style>
 <link rel="stylesheet" href="./pv-audio.css">
 <link rel="stylesheet" href="./pv-school-v11.css">
+<style id="pvIdleStyles">
+#pvIdleWarning{width:min(420px,calc(100% - 28px));max-height:90dvh;overflow:auto;padding:23px;border:2px solid #dfbd75;border-radius:16px;background:#172334;color:#f8f2df;box-shadow:0 20px 80px #0009;font:inherit;text-align:center}
+#pvIdleWarning::backdrop{background:#070e19b5}
+#pvIdleWarning h2{margin:0 0 12px;color:#ffdd94;font-size:1.35rem}
+#pvIdleWarning p{margin:0 0 12px;line-height:1.5}
+#pvIdleWarning .pv-idle-countdown{font-weight:750;color:#ffe2a6}
+#pvIdleWarning button{min-height:44px;width:100%;padding:10px 14px;border:1px solid #e3c36a;background:#ffda80;color:#201a12;border-radius:9px;font-weight:750;cursor:pointer}
+</style>
 </head>
 <body>
 <div id="pvLoadingScreen" class="pv-loading-screen" role="status" aria-live="polite">
@@ -922,6 +930,172 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </dialog>
 <script src="./pv-audio.js"></script>
 <script src="./pv-school-v11.js"></script>
+<script id="pvIdleController">
+/* PV Game V11.3 — saída por inatividade no cliente.
+   O relógio é independente de NPCs, heartbeat, áudio e respostas do servidor.
+   O registro local não é autorização: o Supabase continua sendo a autoridade. */
+(() => {
+  'use strict';
+  const LIMIT = 10 * 60 * 1000;
+  const WARNING = 60 * 1000;
+  const STORAGE_KEY = 'vila-merit-pilot-student-idle-v1';
+  const AUTH_KEY = 'vila-merit-pilot-student';
+  function sessionIdentity(session) {
+    if (!session?.access_token) return null;
+    try {
+      const part = session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+      const claims = JSON.parse(atob(part));
+      if (typeof claims.session_id === 'string' && claims.session_id) return claims.session_id;
+    } catch {}
+    // Compatibility with an older stored session; never persist a token here.
+    return typeof session.user?.id === 'string' ? 'user:'+session.user.id : 'legacy-student';
+  }
+  function create({readSession,onTimeout,onSessionChange}) {
+    let id = null, last = 0, lastWrite = 0, started = false, ending = false;
+    let warning = null, secondsText = null, lastSeconds = -1;
+    const pointerPositions = new Map();
+    function readRecord() {
+      try {
+        const value = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return value && typeof value.id === 'string' && Number.isFinite(value.last) ? value : null;
+      } catch { return null; }
+    }
+    function persist(force=false) {
+      if (!id || ending) return;
+      const now=Date.now();
+      if (!force && now-lastWrite<1000) return;
+      // Another tab might already have recorded a later real interaction.
+      const stored=readRecord();
+      if(stored?.id===id && stored.last<=now) last=Math.max(last,stored.last);
+      try { localStorage.setItem(STORAGE_KEY,JSON.stringify({id,last})); } catch {}
+      lastWrite=now;
+    }
+    function hideWarning() {
+      if(warning?.open) warning.close();
+      lastSeconds=-1;
+    }
+    function showWarning(remaining) {
+      if (document.hidden) return;
+      if (!warning) {
+        warning=document.createElement('dialog');
+        warning.id='pvIdleWarning';
+        warning.setAttribute('aria-labelledby','pvIdleWarningTitle');
+        const title=document.createElement('h2');
+        title.id='pvIdleWarningTitle';
+        title.textContent='Ainda está jogando?';
+        const body=document.createElement('p');
+        body.textContent='Você está há alguns minutos sem interagir. Seu progresso já salvo será mantido.';
+        secondsText=document.createElement('p');
+        secondsText.className='pv-idle-countdown';
+        const stay=document.createElement('button');
+        stay.type='button';
+        stay.className='primary';
+        stay.textContent='Continuar jogando';
+        stay.addEventListener('click',activity);
+        warning.addEventListener('cancel',event=>{event.preventDefault();activity(event);});
+        warning.append(title,body,secondsText,stay);
+        document.body.append(warning);
+      }
+      const seconds=Math.max(1,Math.ceil(remaining/1000));
+      if(seconds!==lastSeconds){
+        secondsText.textContent='Saída automática em '+seconds+' segundo'+(seconds===1?'':'s')+'.';
+        lastSeconds=seconds;
+      }
+      if(!warning.open)try{warning.showModal();}catch{}
+    }
+    function adopt(session,fresh=false) {
+      const next=sessionIdentity(session);
+      if(!next) return;
+      const now=Date.now(), stored=readRecord();
+      id=next;
+      last=!fresh && stored?.id===id && stored.last>0 && stored.last<=now ? stored.last : now;
+      lastWrite=0;
+      pointerPositions.clear();
+      hideWarning();
+      // Persist a new login or initialize a pre-V11.3 session exactly once.
+      if(fresh || stored?.id!==id || stored.last>now || stored.last<=0) {
+        try {localStorage.setItem(STORAGE_KEY,JSON.stringify({id,last}));} catch {}
+        lastWrite=now;
+      }
+    }
+    function sessionSaved(session,fresh=false) {
+      if(!session?.access_token){
+        const previous=id;
+        id=null;last=0;lastWrite=0;pointerPositions.clear();hideWarning();
+        try{if(previous && readRecord()?.id===previous)localStorage.removeItem(STORAGE_KEY);}catch{}
+        return;
+      }
+      if(fresh || id!==sessionIdentity(session)) adopt(session,fresh);
+      // Token refresh deliberately does not restart the timer.
+    }
+    function invalidate() {
+      if(ending) return false;
+      ending=true;hideWarning();onSessionChange();
+      return false;
+    }
+    function check() {
+      if(ending) return false;
+      const session=readSession(), next=sessionIdentity(session);
+      if(!next) return id ? invalidate() : false;
+      if(id && next!==id) return invalidate();
+      if(!id) adopt(session);
+      const now=Date.now(), stored=readRecord();
+      if(stored?.id===id && stored.last<=now) last=Math.max(last,stored.last);
+      // Recover from a backwards wall-clock adjustment instead of stranding a game.
+      if(last>now){last=now;persist(true);}
+      const remaining=LIMIT-(now-last);
+      if(remaining<=0){
+        ending=true;hideWarning();onTimeout(session);
+        return false;
+      }
+      if(remaining<=WARNING) showWarning(remaining); else hideWarning();
+      return true;
+    }
+    function activity(event) {
+      if(!event?.isTrusted || document.hidden || ending) return;
+      // Layout changes can dispatch pointermove with unchanged coordinates.
+      // Only real movement (or another trusted input) may renew the session.
+      if(event.type==='pointermove'){
+        const point=event.clientX+':'+event.clientY;
+        const previous=pointerPositions.get(event.pointerId);
+        pointerPositions.set(event.pointerId,point);
+        if(previous===point) return;
+      }
+      // A late click after ten minutes cannot resurrect an expired session.
+      if(!check()) return;
+      last=Date.now();
+      hideWarning();
+      persist(event.type!=='pointermove' && event.type!=='touchmove');
+    }
+    function resumeCheck(){check();}
+    function visibilityCheck(){
+      if(document.hidden) persist(true);
+      check();
+    }
+    function start(){
+      if(started)return;
+      started=true;
+      for(const name of ['pointerdown','pointermove','keydown','wheel','touchstart','touchmove','click','input','change']){
+        window.addEventListener(name,activity,{capture:true,passive:true});
+      }
+      window.addEventListener('pointercancel',event=>pointerPositions.delete(event.pointerId),{passive:true});
+      window.addEventListener('pointerup',event=>{if(event.pointerType!=='mouse')pointerPositions.delete(event.pointerId);},{passive:true});
+      window.addEventListener('storage',event=>{
+        if(event.key===AUTH_KEY || event.key===STORAGE_KEY || event.key===null)check();
+      });
+      window.addEventListener('focus',resumeCheck);
+      window.addEventListener('pageshow',resumeCheck);
+      window.addEventListener('pagehide',()=>persist(true));
+      document.addEventListener('visibilitychange',visibilityCheck);
+      window.setInterval(check,1000);
+      // Avoid interrupting the synchronous initialization of the game scripts.
+      window.setTimeout(check,0);
+    }
+    return Object.freeze({start,check,sessionSaved,sessionIdentity,isEnding:()=>ending});
+  }
+  window.createPVIdleSession=create;
+})();
+</script>
 <script>
 window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publishable_6iDgvRV3RohQR8bPhFukjg_6zCczU6C"};
 
@@ -937,11 +1111,35 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
   let recoveryToken = null;
 
   let memorySession = null;
+  const idle=window.createPVIdleSession({
+    readSession:read,
+    onTimeout(session){
+      const current=read();
+      if(idle.sessionIdentity(current)!==idle.sessionIdentity(session)){
+        idleNotice('A sessão foi alterada em outra aba. Entre novamente.');
+        return;
+      }
+      // Clear the browser session immediately, even if the internet is down.
+      save(null);
+      // Best effort revocation of only this session. Keep other devices/admin intact.
+      fetch(root+'/auth/v1/logout?scope=local',{
+        method:'POST',credentials:'omit',keepalive:true,
+        headers:{apikey:key,Authorization:'Bearer '+session.access_token}
+      }).catch(()=>{});
+      idleNotice('Você saiu automaticamente após 10 minutos sem interação. Seu progresso salvo foi mantido. Entre novamente para continuar.');
+    },
+    onSessionChange(){idleNotice('A sessão do jogo foi encerrada ou alterada em outra aba. Entre novamente.');}
+  });
+  function idleNotice(message){
+    try{sessionStorage.setItem('vila-game-access-notice',message);}catch{}
+    window.dispatchEvent(new CustomEvent('pv-idle-exit',{detail:message}));
+    location.reload();
+  }
   function read() {
     try { return JSON.parse(localStorage.getItem(slot)); }
     catch { return memorySession; }
   }
-  function save(session) {
+  function save(session,fresh=false) {
     memorySession = session?.access_token
       ? {...session, expiresAt:Date.now()+(session.expires_in??3600)*1000}
       : null;
@@ -949,6 +1147,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       if (memorySession) localStorage.setItem(slot,JSON.stringify(memorySession));
       else localStorage.removeItem(slot);
     } catch {}
+    idle.sessionSaved(memorySession,fresh);
   }
   async function request(path,{data,token,method='POST'}={}) {
     const response = await fetch(root+path,{
@@ -976,14 +1175,21 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
     }
     return output;
   }
+  function sessionRequired(){
+    const error=new Error('Entre com sua conta.');error.status=401;return error;
+  }
   async function token() {
     const session=read();
-    if(!session) {const error=new Error('Entre com sua conta.');error.status=401;throw error;}
+    if(!session || !idle.check()) throw sessionRequired();
+    const identity=idle.sessionIdentity(session);
     if(session.expiresAt>Date.now()+45000) return session.access_token;
     const task=async()=>{
       const current=read();
-      if(current?.expiresAt>Date.now()+45000) return current.access_token;
+      if(!current || idle.sessionIdentity(current)!==identity || !idle.check()) throw sessionRequired();
+      if(current.expiresAt>Date.now()+45000) return current.access_token;
       const result=await request('/auth/v1/token?grant_type=refresh_token',{data:{refresh_token:current.refresh_token}});
+      // A refresh started before timeout must never restore an ended session.
+      if(idle.isEnding() || idle.sessionIdentity(read())!==identity || !idle.check()) throw sessionRequired();
       save(result);
       return result.access_token;
     };
@@ -991,11 +1197,13 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       try {
         return await (navigator.locks ? navigator.locks.request(slot,task):task());
       } catch(error) {
-        if(error.status===400 || error.status===401) save(null);
+        if((error.status===400 || error.status===401) && !idle.isEnding() && idle.sessionIdentity(read())===identity) save(null);
         throw error;
       } finally {refreshPromise=null;}
     })();
-    return refreshPromise;
+    const refreshed=await refreshPromise;
+    if(idle.isEnding() || idle.sessionIdentity(read())!==identity || !idle.check()) throw sessionRequired();
+    return refreshed;
   }
   async function rpc(action,input={}) {
     return request('/rest/v1/rpc/vila_merit',{data:{action,input},token:await token()});
@@ -1066,7 +1274,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       if (role==='student' && !username.includes('@')) {
         session=await request('/functions/v1/vila-nickname-login',{data:{nickname:username,password:payload.password}});
       } else session=await request('/auth/v1/token?grant_type=password',{data:{email,password:payload.password}});
-      save(session);
+      save(session,true);
       try {return await (role==='admin'?rpc('admin/activate'):studentAccount(null,true));}
       catch(error){if(error.status!==409) save(null);throw error;}
     }
@@ -1109,6 +1317,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
   }
   window.meritAPI=api;
   window.meritAuthCallback=callback;
+  window.pvStartIdleSession=idle.start;
 })();
 
 </script>
@@ -1615,6 +1824,15 @@ async function playAction(path,data) {
   accept(result);
   return result;
 }
+window.addEventListener('pv-idle-exit',()=>{
+  // Stop the local view immediately. The reload disposes the remaining game loops.
+  stopMovement();
+  for(const dialog of document.querySelectorAll('dialog[open]'))try{dialog.close();}catch{}
+  game.hidden=true;
+  opening.hidden=true;
+  byId('gameCover').hidden=true;
+  window.pvLoading?.begin('Sessão encerrada. Voltando ao acesso…');
+});
 window.addEventListener('vila-game-access-denied',event=>{
   if (!opening.hidden && firstCharacter.hidden && !modal.open && !menuModal.open) {
     byId('loginError').textContent=event.detail;
@@ -4521,6 +4739,7 @@ else {
     returnToLogin(gateNotice);
   }
 }
+window.pvStartIdleSession();
 </script>
 <script id="pvVillageLife">
 (() => {
