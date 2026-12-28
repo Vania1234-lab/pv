@@ -701,7 +701,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 @media(max-height:450px) and (orientation:landscape){.pv-arcade-stick-slot{width:94px;height:94px}.pv-arcade-bottom{padding-top:4px}}
 </style>
 <link rel="stylesheet" href="./pv-audio.css">
-<link rel="stylesheet" href="./pv-school-v11.css"><link rel="stylesheet" href="./pv-commercial.css">
+<link rel="stylesheet" href="./pv-school-v11.css"><link rel="stylesheet" href="./pv-commercial.css?v=14.3">
 <style id="pvIdleStyles">
 #pvIdleWarning{width:min(420px,calc(100% - 28px));max-height:90dvh;overflow:auto;padding:23px;border:2px solid #dfbd75;border-radius:16px;background:#172334;color:#f8f2df;box-shadow:0 20px 80px #0009;font:inherit;text-align:center}
 #pvIdleWarning::backdrop{background:#070e19b5}
@@ -862,15 +862,13 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <div class="pv-commercial-art"><img src="./images/pv-comercial.png" alt="Professora apresenta a lousa para estudantes da Vila Merith"></div>
 <div class="pv-commercial-board"><h1>PV GAME</h1><h2 id="pvCommercialHeading">Sua demonstração terminou!</h2><p>Continue sua jornada na Vila Merith.<br>Seu progresso está salvo.</p>
 <div class="pv-commercial-price"><span>ACESSO COMPLETO</span><strong id="pvCommercialPrice">—</strong><p id="pvCommercialValidity"></p></div>
-<section id="pvPixReal" hidden class="pv-pix-real">
-<h3>Pix automático</h3>
+<section id="pvPixReal" class="pv-pix-real">
+<h3>Pagamento via Pix · Mercado Pago</h3>
 <p>Peça a um responsável para realizar o pagamento. O acesso é liberado após a confirmação do Mercado Pago.</p>
-<form id="pvPixRealForm"><label for="pvPixRealEmail">E-mail do responsável pagador</label><input type="email" id="pvPixRealEmail" maxlength="254" autocomplete="email" required placeholder="email@exemplo.com"><button type="submit" class="pv-commercial-primary" id="pvPixRealCreate">Gerar Pix</button></form>
-<div id="pvPixRealOrder" hidden><p id="pvPixRealTerms"></p><img id="pvPixRealQR" alt="QR Code Pix da cobrança" hidden><button id="pvPixRealCopy" type="button" class="pv-commercial-primary" hidden>Copiar Pix Copia e Cola</button><a id="pvPixRealTicket" target="_blank" rel="noopener noreferrer" hidden>Abrir pagamento no Mercado Pago</a><button id="pvPixRealCheck" type="button">Consultar pagamento</button></div>
+<form id="pvPixRealForm" hidden><label for="pvPixRealEmail">E-mail do responsável pagador</label><input type="email" id="pvPixRealEmail" maxlength="254" autocomplete="email" required placeholder="email@exemplo.com"><button type="submit" class="pv-commercial-primary" id="pvPixRealCreate">Gerar Pix</button></form>
+<div id="pvPixRealOrder" hidden><p id="pvPixRealTerms"></p><img id="pvPixRealQR" alt="QR Code Pix da cobrança" hidden><button id="pvPixRealCopy" type="button" class="pv-commercial-primary" hidden>Copiar Pix Copia e Cola</button><a id="pvPixRealTicket" target="_blank" rel="noopener noreferrer" hidden>Abrir pagamento no Mercado Pago</a></div><button id="pvPixRealCheck" type="button">Consultar pagamento</button>
 <p id="pvPixRealStatus" role="status"></p></section>
-<div id="pvManualPayment"><p class="pv-commercial-step">1. Faça o Pix com seu responsável</p><p id="pvCommercialPixDisplay">Consultando chave Pix…</p><button type="button" id="pvCopyPix" class="pv-commercial-primary" disabled>▣ Copiar chave Pix</button>
-<p class="pv-commercial-step">2. Envie o comprovante</p><button type="button" id="pvSendWhats" class="pv-commercial-primary" disabled>WhatsApp · Enviar comprovante</button>
-<p>A liberação acontece após a confirmação do pagamento.</p></div><div class="pv-commercial-actions"><button type="button" id="pvCheckPayment">Já paguei · verificar liberação</button><button type="button" id="pvCommercialExit">Sair</button></div>
+<div class="pv-commercial-actions"><button type="button" id="pvCommercialExit">Sair</button></div>
 <p id="pvCommercialFeedback" role="status"></p></div></div></section><div id="pvTrialNotice" hidden role="status"></div><main id="game" hidden>
 <header>
 <div><p class="brand">VILA MÉRIT</p><h1>Projeto de Vida — O Jogo</h1></div>
@@ -4965,5 +4963,5 @@ window.pvStartIdleSession();
   sync();
 })();
 </script>
-<script src="./pv-pix-real.js"></script><script src="./pv-commercial.js"></script></body>
+<script src="./pv-pix-real.js?v=14.3"></script><script src="./pv-commercial.js?v=14.3"></script></body>
 </html>

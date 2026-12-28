@@ -27,4 +27,6 @@
 #pvPixRealOrder img{display:block;background:white;border-radius:6px;width:min(230px,100%);margin:10px auto;padding:8px}
 #pvPixRealOrder a{display:block;color:#ffe3a0;margin:8px auto;text-decoration:underline}
 #pvPixRealStatus{overflow-wrap:anywhere}
-#pvPixReal [hidden],#pvManualPayment[hidden],#pvPixReal[hidden]{display:none!important}
+#pvPixReal [hidden],#pvManualPayment[hidden],#pvCheckPayment[hidden],#pvPixReal[hidden]{display:none!important}
+
+#pvPixRealCheck{margin:10px auto 4px;min-height:44px;background:#203a2b;color:#fff2c1;border:1px solid #c5a15b;border-radius:5px;padding:8px 14px;font-weight:700}
