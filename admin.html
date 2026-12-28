@@ -239,7 +239,7 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <p class="hint">As novas contas PV aguardam a liberação manual. Para contas existentes ou senha esquecida, gere um código de recuperação. O login PV permanece fixo mesmo quando o aluno escolhe seu apelido.</p>
 <details class="student-create">
 <summary>Criar conta de aluno</summary>
-<p class="hint">Use um login como PV0001. A senha inicial é fixa. Cada conta recebe um código de ativação exclusivo; entregue-o em particular e libere o acesso na lista.</p>
+<p class="hint">Use um login como PV0001. A senha inicial é fixa. Entregue login e senha ao aluno em particular e libere o acesso na lista, de preferência na presença dele.</p>
 <form id="createStudent" class="fields">
 <label>Login PV <input name="username" placeholder="PV0001" pattern="[Pp][Vv][0-9]{4,10}" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
 <label>Ano <select name="grade"><option value="6">6º ano</option><option value="7">7º ano</option><option value="8">8º ano</option><option value="9">9º ano</option></select></label>
@@ -249,7 +249,7 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <p id="studentCreateStatus" class="hint" role="status"></p>
 </details>
 <details class="student-create">
-<summary>Gerar contas em lote</summary><p class="hint">Mesma senha inicial para todos; código de ativação individual. As contas começam pendentes.</p>
+<summary>Gerar contas em lote</summary><p class="hint">Mesma senha inicial para todos. As contas começam pendentes e precisam de liberação individual.</p>
 <form id="batchAccounts" class="fields">
 <label>Primeiro número<input name="start" type="number" min="1" max="9999999999" value="1" required></label>
 <label>Quantidade<input name="count" type="number" min="1" max="500" value="10" required></label>
@@ -260,9 +260,9 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 </details>
 <section class="panel" id="initialCredentials" hidden>
 <h3>Credenciais iniciais geradas nesta sessão</h3>
-<p class="hint">Os códigos de ativação ficam apenas nesta tela até sair ou recarregar. Exporte antes de fechar e entregue em particular. Depois da troca pelo aluno, a senha definitiva não pode ser consultada: use o código de recuperação.</p>
+<p class="hint">A lista de convites fica apenas nesta tela até sair ou recarregar. Exporte antes de fechar e entregue em particular. Depois da troca pelo aluno, a senha definitiva não pode ser consultada: use o código de recuperação.</p>
 <div class="tools"><button type="button" id="toggleCredentials" aria-pressed="false">Mostrar senhas</button><button type="button" id="downloadCredentials">Exportar CSV</button><button type="button" id="clearCredentials">Limpar lista da tela</button></div>
-<div class="scroll"><table><thead><tr><th>Login</th><th>Ano</th><th>Senha inicial</th><th>Código de ativação</th><th>Liberação</th></tr></thead><tbody id="credentialRows"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Login</th><th>Ano</th><th>Senha inicial</th><th>Liberação</th></tr></thead><tbody id="credentialRows"></tbody></table></div>
 </section>
 <p class="hint student-note">O tempo ativo é uma estimativa da atividade com o jogo aberto.</p>
 <div class="scroll"><table class="students-table"><thead><tr><th scope="col">Usuário</th><th scope="col">Ano</th><th scope="col">Conta</th><th scope="col">Último acesso</th><th scope="col">Tempo ativo</th><th scope="col">Progresso</th><th scope="col">Saldo</th><th scope="col">Ação</th></tr></thead><tbody id="studentRows"></tbody></table></div>
@@ -560,7 +560,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       finally {save(null);}
       return {ok:true};
     }
-    if(path==='admin/predefined') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'create_v11_1',...payload}});
+    if(path==='admin/predefined') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'create_invite_v11_2',...payload}});
     if (path==='admin/student') {
       await request('/functions/v1/vila-pilot-student',{token:await token(),data:payload});
       return rpc('admin');
@@ -1054,8 +1054,8 @@ $('createStudent').addEventListener('submit',async event=>{
   notice.textContent='Cadastrando…';
   try {
     const result=await api('admin/predefined',{username:nickname,password:password.value,grade:Number(grade.value)});
-    if(!result.activation_code||result.approved)throw new Error("Atualize primeiro a função vila-predefined no Supabase.");
-    addCredential(nickname,password.value,Number(grade.value),result.approved,result.activation_code);
+    if(result?.invite_mode!==true||result.approved!==false)throw new Error("Atualize primeiro a função vila-predefined no Supabase.");
+    addCredential(nickname,password.value,Number(grade.value),result.approved);
     password.type='password';
     document.querySelector('[data-password="initialPassword"]').textContent='Mostrar senha';
     render(await api('admin'));
@@ -1074,16 +1074,16 @@ for(const button of document.querySelectorAll('[data-password]'))button.addEvent
 
 function showCredentials(){
  $('initialCredentials').hidden=!credentials.length;
- $('credentialRows').replaceChildren(...credentials.map(c=>row(c.login.toUpperCase(),c.grade+'º ano',visibleCredentials?c.password:'••••••••••••',visibleCredentials?c.activationCode:'••••••••••••',c.approved?'Liberado':'Liberação pendente')));
+ $('credentialRows').replaceChildren(...credentials.map(c=>row(c.login.toUpperCase(),c.grade+'º ano',visibleCredentials?c.password:'••••••••••••',c.approved?'Liberado':'Liberação pendente')));
  $('toggleCredentials').textContent=visibleCredentials?'Esconder senhas':'Mostrar senhas';
  $('toggleCredentials').setAttribute('aria-pressed',String(visibleCredentials));
 }
-function addCredential(login,password,grade,approved,activationCode){credentials.push({login,password,grade,approved,activationCode});visibleCredentials=false;showCredentials();}
+function addCredential(login,password,grade,approved){credentials.push({login,password,grade,approved});visibleCredentials=false;showCredentials();}
 $('toggleCredentials').addEventListener('click',()=>{visibleCredentials=!visibleCredentials;showCredentials();});
 $('clearCredentials').addEventListener('click',()=>{if(confirm('Já guardou as credenciais? Limpar a lista não exclui as contas.')){credentials.length=0;visibleCredentials=false;showCredentials();}});
 $('downloadCredentials').addEventListener('click',()=>{
  const quote=x=>'"'+String(x).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
- const csv=['Login;Ano;Senha inicial;Código de ativação;Liberação',...credentials.map(c=>[c.login.toUpperCase(),c.grade,c.password,c.activationCode,c.approved?'Liberado':'Pendente'].map(quote).join(';'))].join('\r\n');
+ const csv=['Login;Ano;Senha inicial;Liberação',...credentials.map(c=>[c.login.toUpperCase(),c.grade,c.password,c.approved?'Liberado':'Pendente'].map(quote).join(';'))].join('\r\n');
  const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=element('a');a.href=url;a.download='Credenciais_PV.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 });
 $('cancelBatch').addEventListener('click',()=>{stopBatch=true;});
@@ -1097,7 +1097,7 @@ $('batchAccounts').addEventListener('submit',async event=>{
   for(let i=0;i<count&&!stopBatch;i++){
    const username='pv'+String(start+i).padStart(4,'0'),password=INITIAL_PASSWORD;
    notice.textContent='Processando '+(i+1)+' de '+count+' — '+username.toUpperCase();
-   try{const result=await api('admin/predefined',{username,password,grade});if(!result.activation_code||result.approved)throw new Error('Atualize primeiro a função vila-predefined no Supabase.');addCredential(username,password,grade,result.approved,result.activation_code);ok++;}
+   try{const result=await api('admin/predefined',{username,password,grade});if(result?.invite_mode!==true||result.approved!==false)throw new Error('Atualize primeiro a função vila-predefined no Supabase.');addCredential(username,password,grade,result.approved);ok++;}
    catch(error){failed++;if(error.status!==409){notice.textContent='Lote interrompido: '+error.message;stopBatch=true;}}
    processed++;
   }
