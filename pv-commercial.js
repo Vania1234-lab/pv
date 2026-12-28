@@ -14,7 +14,7 @@
  function render(data){
   current=data;
   $('pvCommercialPrice').textContent=Number.isInteger(data.price_cents)?price.format(data.price_cents/100):'Consulte';
-  $('pvCommercialHeading').textContent=data.paid_until?'Sua licença terminou!':'Sua demonstração terminou!';
+  $('pvCommercialHeading').textContent=data.paid_until||data.education_valid_until?'Sua licença terminou!':'Sua demonstração terminou!';
   $('pvCommercialValidity').textContent=data.suggested_paid_until?'Acesso até '+date(data.suggested_paid_until):'Validade informada pela administração.';
   const pix=String(data.pix_key||'').trim(),whatsapp=String(data.whatsapp||'');
   $('pvCommercialPixDisplay').textContent=pix||'Chave Pix ainda não informada.';
