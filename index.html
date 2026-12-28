@@ -2487,7 +2487,8 @@ let arcadeAccess=null,arcadeBusy=false,arcadeRequestSeq=0;
 function arcadeNonce(){return crypto.randomUUID();}
 function fitArcadeAccess(data){
  if(!Number.isInteger(data?.arcade_tokens)||data.arcade_tokens<0||data.arcade_tokens>4||typeof data.arcade_locked!=='boolean')throw new Error('Fliperama indisponível. Não houve confirmação do servidor.');
- return {tokens:data.arcade_tokens,locked:data.arcade_locked,coins:data.state.coins};
+ const noHouse=data.arcade_lock_reason==='house_required'||data.state?.rented!==true;
+ return {tokens:data.arcade_tokens,locked:data.arcade_locked||noHouse,reason:noHouse?'house_required':data.arcade_lock_reason,coins:data.state.coins};
 }
 async function arcadeCall(action,requestId=null){
  if(arcadeBusy)throw new Error('Aguarde a operação em andamento.');
@@ -2526,7 +2527,7 @@ function openArcade(){
  if(original){portrait.append(assetImage(original.src,'Professora Vania'));}
  portrait.append(block('figcaption','Professora Vania'));
  const speech=block('div','','pv-arcade-rule-speech');
- speech.append(block('strong','Olá! Vamos jogar com responsabilidade?'),block('p','Por 1 Merit Coin você recebe 4 fichas. Cada partida custa uma ficha. Quando elas acabarem, o fliperama fecha após a última partida.'),block('p','Se você tiver contas da casa vencidas, primeiro quite todas no Banco da Vila. Suas fichas ficam guardadas para quando voltar!'));
+ speech.append(block('strong','Olá! Vamos jogar com responsabilidade?'),block('p','Por 1 Merit Coin você recebe 4 fichas. Cada partida custa uma ficha. Quando elas acabarem, o fliperama fecha após a última partida.'),block('p','Para entrar, alugue sua própria casa na Imobiliária e mantenha todas as contas da casa em dia. Suas fichas ficam guardadas para quando voltar!'));
  intro.append(portrait,speech);
  const stats=block('div','','pv-arcade-rule-stats'),msg=block('p','Consultando sua carteira e as contas…','pv-arcade-rule-msg');
  msg.setAttribute('role','status');
@@ -2540,8 +2541,13 @@ function openArcade(){
   stats.replaceChildren(block('span','SALDO: '+access.coins+' MC'),block('span','FICHAS: '+access.tokens+'/4'));
   choices.replaceChildren();
   if(access.locked){
-   msg.textContent='🔒 Fliperama fechado: existem contas vencidas.';
-   choices.append(button('Ir ao Banco',()=>visit('bank',focusDestination),'primary'));
+   if(access.reason==='house_required'){
+    msg.textContent='🔒 Fliperama fechado: você precisa alugar sua própria casa.';
+    choices.append(button('Ir à Imobiliária',()=>visit('realtor',focusDestination),'primary'));
+   }else{
+    msg.textContent='🔒 Fliperama fechado: existem contas vencidas.';
+    choices.append(button('Ir ao Banco',()=>visit('bank',focusDestination),'primary'));
+   }
   }else if(access.tokens>0){
    msg.textContent='Você já tem '+arcadeTicketLabel(access.tokens)+'. Escolha sua diversão!';
    choices.append(button('Entrar com '+arcadeTicketLabel(access.tokens),openArcadeHall,'primary'));
@@ -3786,8 +3792,9 @@ function writeGuestNote(nickname) {
   note.rows=3;
   note.required=true;
   note.maxLength=140;
-  const explanation=block('p','Até 140 caracteres. O morador decide se quer aceitar o recado no mural.','muted');
-  const send=block('button','Enviar recado','primary');
+  const explanation=block('p','Até 140 caracteres. Cada envio custa 2 Merit Coins, mesmo se o morador recusar o recado. O morador decide se quer aceitá-lo no mural.','muted');
+  const send=block('button','Enviar por 2 Merit Coins','primary');
+  let pendingMessage=null,pendingRequest=null;
   send.type='submit';
   form.append(label,note,explanation,send);
   section.append(form,button('Voltar à casa',()=>openNeighborHouse(nickname)));
@@ -3797,16 +3804,23 @@ function writeGuestNote(nickname) {
     if (send.disabled) return;
     const message=note.value.trim();
     if (!message) {notice.textContent='Escreva um recado antes de enviar.';note.focus();return;}
+    if (message!==pendingMessage) {
+      pendingMessage=message;
+      pendingRequest=crypto.randomUUID();
+    }
     send.disabled=true;
+    note.disabled=true;
     notice.textContent='Enviando recado…';
     try {
-      const result=await social('leave',{nickname,message});
-      if (result?.queued!==true) throw new Error('O servidor não confirmou o envio. Confira com o morador antes de tentar novamente.');
+      const result=await social('leave',{nickname,message,fee:2,request_id:pendingRequest});
+      if (result?.queued!==true||result.fee!==2) throw new Error('O servidor não confirmou a cobrança e o envio. Verifique se o PV Game está atualizado.');
       form.hidden=true;
-      notice.textContent='Recado registrado! Ele está aguardando a aprovação do morador.';
+      notice.textContent='Recado registrado! Foram descontados 2 Merit Coins. Ele está aguardando a aprovação do morador.';
+      try { accept(result.snapshot); } catch { try { accept(await api('play')); } catch {} }
     } catch(error) {
       const blocked=showVisitError(section,notice,error);
       send.disabled=blocked;
+      note.disabled=blocked;
     }
   });
 }
@@ -4171,7 +4185,7 @@ const TUTORIALS={
  realtor:{title:'Imobiliária',lead:'Aqui começa a conquista da sua casa!',steps:()=>[['Junte moedas','Confira o valor do aluguel na Imobiliária. Caso faltem moedas, volte à Escola.'],['Alugue a casa','Pague o primeiro aluguel para receber a chave. A casa começa vazia e você pode mobiliá-la aos poucos.'],['Cuide do orçamento','Depois de alugar, acompanhe as contas semanais no Banco.']]},
  shop:{title:'Loja · Merit Magazine',lead:'Transforme sua casa no lugar dos seus sonhos!',steps:()=>[['Escolha seus itens','Explore os cômodos e veja os preços dos móveis, eletrônicos e itens de lazer. Alguns itens têm opções de cor.'],['Planeje a compra','Confira seu saldo e reserve moedas para as contas da semana. Os móveis aparecem na sua casa após a compra.'],['Mantenha as contas em dia','Se houver contas vencidas, a Loja fica bloqueada até que você as pague.']]},
  house:{title:'Minha casa',lead:'Este é o seu espaço de conquistas!',steps:()=>[['Explore a casa','Use o joystick ou as setas para caminhar e ajuste o zoom para ver os detalhes.'],['Acompanhe suas conquistas','Compre itens na Loja para preencher a casa. No Resumo, veja o que já conquistou.'],['Receba visitas','No Mural, abra ou feche sua casa para visitas e escolha quais recados publicar. Mantenha as contas em dia para andar pela casa.']]},
- arcade:{title:'Fliperama',lead:'Faça uma pausa e divirta-se!',steps:()=>[['Escolha uma máquina','Escolha entre Cobrinha, Corrida Retrô, Galinha na Rua, Tênis, Pênaltis e Vôlei de Praia.'],['Planeje suas fichas','1 Merit Coin compra 4 fichas. Cada partida custa 1 ficha. Contas vencidas bloqueiam o acesso.']]},
+ arcade:{title:'Fliperama',lead:'Faça uma pausa e divirta-se!',steps:()=>[['Escolha uma máquina','Escolha entre Cobrinha, Corrida Retrô, Galinha na Rua, Tênis, Pênaltis e Vôlei de Praia.'],['Planeje suas fichas','1 Merit Coin compra 4 fichas. Cada partida custa 1 ficha. É necessário ter uma casa alugada e contas em dia.']]},
  square:{title:'Praça Central',lead:'A praça é um ponto de encontro da Vila Mérit.',steps:()=>[['Explore a vila','Use a praça como referência para conhecer os caminhos, as construções e os lugares do mapa.'],['Escolha um objetivo','Abra o Menu para ir à Escola, ao Banco, à Loja ou à sua casa.']]},
  visits:{title:'Visitar casas',lead:'Conheça o que seus colegas estão construindo! Para visitar, alugue sua casa e mantenha as contas em dia.',steps:()=>[['Encontre um morador','Pesquise pelo apelido ou escolha uma casa aberta para visitas.'],['Explore a casa do colega','Conheça os itens e as conquistas do morador, sem alterar nada.'],['Deixe um recado respeitoso','O dono da casa decide se publica seu recado. Mensagens ofensivas não são permitidas e a administração também acompanha os murais.']]},
  avatar:{title:'Personalizar avatar',lead:'Dê ao personagem um estilo que combine com você!',steps:()=>[['Escolha a aparência','Personalize o personagem com as opções de cabelo, pele e roupa disponíveis.'],['Salve sua escolha','Continue explorando a vila com seu avatar. Alterar a aparência não apaga seu progresso.']]}
