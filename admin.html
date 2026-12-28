@@ -157,6 +157,8 @@ tbody tr:nth-child(even) {background:#122136}
 td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .coin-cell {color:var(--gold);font-weight:650}
 .student-name {font-weight:750;color:var(--text)}
+.license-control {display:grid;gap:6px;min-width:190px;max-width:270px}.license-control select,.license-control input {width:100%;min-width:0;font-size:.86rem}.license-control button {font-size:.85rem;padding:7px 9px}.license-control small {font-size:.8rem;color:var(--muted)}.license-control[data-free="true"] select {border-color:var(--teal)}
+@media(max-width:780px){.students-table .license-cell {grid-column:1/-1}.license-control {max-width:none;min-width:0}}
 @media(min-width:781px) {
   .students-table th:first-child {min-width:110px}
   .students-table th:nth-child(2),.students-table td:nth-child(2),.students-table .coin-cell {white-space:nowrap}
@@ -269,8 +271,8 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <div class="tools"><button type="button" id="toggleCredentials" aria-pressed="false">Mostrar senhas</button><button type="button" id="downloadCredentials">Exportar CSV</button><button type="button" id="clearCredentials">Limpar lista da tela</button></div>
 <div class="scroll"><table><thead><tr><th>Login</th><th>Ano</th><th>Senha inicial</th><th>Liberação</th></tr></thead><tbody id="credentialRows"></tbody></table></div>
 </section>
-<p class="hint student-note">O tempo ativo é uma estimativa da atividade com o jogo aberto.</p>
-<div class="scroll"><table class="students-table"><thead><tr><th scope="col">Usuário</th><th scope="col">Ano</th><th scope="col">Conta</th><th scope="col">Último acesso</th><th scope="col">Tempo ativo</th><th scope="col">Progresso</th><th scope="col">Saldo</th><th scope="col">Ação</th></tr></thead><tbody id="studentRows"></tbody></table></div>
+<p class="hint student-note">Na coluna Modalidade de licença, escolha gratuidade ou cobrança após a demonstração. A autorização manual de acesso continua independente.</p><p class="hint student-note">O tempo ativo é uma estimativa da atividade com o jogo aberto.</p>
+<div class="scroll"><table class="students-table"><thead><tr><th scope="col">Usuário</th><th scope="col">Ano</th><th scope="col">Conta</th><th scope="col">Modalidade de licença</th><th scope="col">Último acesso</th><th scope="col">Tempo ativo</th><th scope="col">Progresso</th><th scope="col">Saldo</th><th scope="col">Ação</th></tr></thead><tbody id="studentRows"></tbody></table></div>
 </section>
 <section id="commercial" class="panel" hidden>
 <h2>Gestão comercial</h2><p id="commercialMode" class="hint"></p>
@@ -293,15 +295,15 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <p id="pvPixNotice" role="status" aria-live="polite" class="hint">Aguardando teste.</p>
 </section>
 <section class="expense-card" aria-labelledby="eduTitle">
-<h3 id="eduTitle">Licença Educacional Gratuita</h3>
+<h3 id="eduTitle">Alterar modalidades em lote</h3>
 <p class="hint">Selecione um ou mais alunos na lista. A licença gratuita não registra venda e não altera pagamentos ou progresso. O bloqueio manual continua independente.</p>
-<div class="tools fields"><label>Instituição<input id="eduInstitution" list="eduSchools" maxlength="120" placeholder="Nome da escola"></label><datalist id="eduSchools"></datalist><label>Gratuito até<input id="eduUntil" type="date"></label></div>
-<div class="tools fields"><button type="button" id="eduGrant" class="primary" disabled>Liberar gratuitamente</button><button type="button" id="eduAssign" disabled>Vincular instituição</button><button type="button" id="eduRevoke" disabled>Revogar gratuidade</button></div>
+<div class="tools fields"><label>Gratuito até<input id="eduUntil" type="date"></label></div>
+<div class="tools fields"><button type="button" id="eduGrant" class="primary" disabled>Liberar gratuitamente</button><button type="button" id="eduRevoke" disabled>Cobrar após demonstração</button></div>
 <p id="eduSelected" role="status" aria-live="polite" class="hint">0 alunos selecionados</p>
 </section>
-<div class="tools fields"><label>Buscar aluno<input id="commercialSearch" type="search"></label><label>Situação<select id="commercialFilter"><option value="">Todas</option><option value="not_started">Não iniciou</option><option value="trial">Demonstração</option><option value="paid">Pago</option><option value="educational">Educacional gratuita</option><option value="expired">Vencido</option><option value="disabled">Controle desligado</option></select></label><label>Instituição<select id="eduFilter"><option value="">Todas</option></select></label><button type="button" id="commercialReload">Atualizar</button><button type="button" id="eduSelectAll">Selecionar filtrados</button><button type="button" id="eduClear">Limpar seleção</button></div>
-<div class="scroll"><table><thead><tr><th>Aluno</th><th>Situação comercial</th><th>Início da demo</th><th>Validade do acesso</th><th>Dias restantes</th><th>Ação</th><th>Instituição / gratuidade</th><th>Selecionar</th></tr></thead><tbody id="commercialStudents"></tbody></table></div></section>
-<dialog id="commercialStudentDialog" aria-labelledby="commercialStudentIdentity"><form id="commercialStudentForm"><h3 id="commercialStudentIdentity"></h3><p id="commercialStudentInfo"></p><p id="eduStudentInfo" class="hint"></p><label>Instituição<input name="institution" list="eduSchools" maxlength="120"></label><label>Licença educacional até<input name="free_until" type="date"></label><button type="button" id="eduIndividualGrant" class="primary">Liberar gratuitamente</button><button type="button" id="eduIndividualAssign">Vincular instituição</button><button type="button" id="eduIndividualRevoke">Revogar gratuidade</button><hr><label>Duração da demonstração (dias)<input name="days" type="number" min="1" max="365" required></label><button type="button" id="commercialDemo">Salvar duração da demonstração</button><label>Acesso pago válido até<input name="paid_until" type="date" required></label><button type="button" id="commercialPaid" class="primary">Confirmar pagamento / renovar</button><p id="commercialStudentStatus" role="status"></p><button type="button" id="commercialClose">Fechar</button></form></dialog>
+<div class="tools fields"><label>Buscar aluno<input id="commercialSearch" type="search"></label><label>Situação<select id="commercialFilter"><option value="">Todas</option><option value="not_started">Não iniciou</option><option value="trial">Demonstração</option><option value="paid">Pago</option><option value="educational">Educacional gratuita</option><option value="expired">Vencido</option><option value="disabled">Controle desligado</option></select></label><button type="button" id="commercialReload">Atualizar</button><button type="button" id="eduSelectAll">Selecionar filtrados</button><button type="button" id="eduClear">Limpar seleção</button></div>
+<div class="scroll"><table><thead><tr><th>Aluno</th><th>Situação comercial</th><th>Início da demo</th><th>Validade do acesso</th><th>Dias restantes</th><th>Ação</th><th>Modalidade de licença</th><th>Selecionar</th></tr></thead><tbody id="commercialStudents"></tbody></table></div></section>
+<dialog id="commercialStudentDialog" aria-labelledby="commercialStudentIdentity"><form id="commercialStudentForm"><h3 id="commercialStudentIdentity"></h3><p id="commercialStudentInfo"></p><p id="eduStudentInfo" class="hint"></p><label>Licença educacional até<input name="free_until" type="date"></label><button type="button" id="eduIndividualGrant" class="primary">Liberar gratuitamente</button><button type="button" id="eduIndividualRevoke">Cobrar após demonstração</button><hr><label>Duração da demonstração (dias)<input name="days" type="number" min="1" max="365" required></label><button type="button" id="commercialDemo">Salvar duração da demonstração</button><label>Acesso pago válido até<input name="paid_until" type="date" required></label><button type="button" id="commercialPaid" class="primary">Confirmar pagamento / renovar</button><p id="commercialStudentStatus" role="status"></p><button type="button" id="commercialClose">Fechar</button></form></dialog>
 <section id="shop" class="panel" hidden>
 <h2>Economia da vila</h2>
 <section class="expense-card" aria-labelledby="expenseTitle">
@@ -678,6 +680,54 @@ function playTime(seconds) {
   if (hours) return hours+' h '+(minutes%60)+' min';
   return minutes ? minutes+' min' : seconds ? seconds+' s' : '0 min';
 }
+function licenseDate(value) {
+  return value ? value.split('-').reverse().join('/') : '—';
+}
+function licenseSelector(student,onSave) {
+  const box=element('div');box.className='license-control';
+  const choice=element('select');choice.setAttribute('aria-label','Modalidade de licença de '+(student.login_code||student.username||student.id));
+  for(const [value,label] of [['commercial','Cobrar após demonstração'],['educational','Licença educacional gratuita']]){
+    const opt=element('option',label);opt.value=value;choice.append(opt);
+  }
+  const validity=element('input');validity.type='date';validity.setAttribute('aria-label','Validade da licença gratuita');
+  const note=element('small');note.setAttribute('role','status');
+  const save=element('button','Salvar licença');save.type='button';
+  const ready=Object.prototype.hasOwnProperty.call(student,'education_active');
+  let active=!!student.education_active,until=student.education_valid_until||'';
+  choice.value=active?'educational':'commercial';
+  const suggested=student.education_suggested_until||student.suggested_paid_until||'';
+  validity.value=active?until:suggested;
+  let busy=false;
+  function show(){
+    const free=choice.value==='educational';
+    box.dataset.free=String(free);validity.hidden=!free;validity.disabled=busy||!free;
+    choice.disabled=busy||!ready;
+    save.disabled=busy||!ready||(!free&&!active)||(free&&(!validity.value||(active&&validity.value===until)));
+    note.textContent=!ready?'Atualize o painel para consultar a licença.':active?'Gratuidade vigente até '+licenseDate(until):until?'Gratuidade vencida em '+licenseDate(until):'Segue as regras comerciais.';
+  }
+  choice.addEventListener('change',show);validity.addEventListener('change',show);
+  save.addEventListener('click',async()=>{
+    if(save.disabled)return;
+    const grant=choice.value==='educational',newDate=validity.value;
+    if(!confirm(grant?'Conceder licença gratuita até '+licenseDate(newDate)+'? Nenhum pagamento será registrado.':'Voltar à cobrança após a demonstração? Se ela já venceu, a tela de cobrança poderá aparecer. Pagamentos e progresso serão preservados.'))return;
+    busy=true;show();
+    try{await onSave(grant?'grant':'revoke',grant?newDate:null);active=grant;until=grant?newDate:'';choice.value=grant?'educational':'commercial';}
+    catch(e){note.textContent=e.message||'Não foi possível salvar.';busy=false;const msg=note.textContent;show();note.textContent=msg;return;}
+    busy=false;show();
+  });
+  box.append(choice,validity,save,note);show();return box;
+}
+window.pvLicenseSelector=licenseSelector;
+async function saveStudentLicense(student,mode,until) {
+  accessChanges++;
+  try{
+    const result=await api('admin/educational-access',{p_students:[student.id],p_action:mode,p_institution:null,p_free_until:until});
+    if(!result?.ok)throw new Error('Não foi possível confirmar a licença.');
+    const current=data?.students?.find(s=>s.id===student.id);
+    if(current)Object.assign(current,{education_active:mode==='grant',education_valid_until:until});
+    $('playerAccessStatus').textContent='Modalidade de '+(student.login_code||student.username)+' atualizada.';
+  }finally{accessChanges--;}
+}
 function renderStudents() {
   const target=$('studentRows');
   const search=$('search').value.toLocaleLowerCase('pt-BR').trim();
@@ -721,10 +771,11 @@ function renderStudents() {
     const remove=action("Excluir conta",()=>openDeleteStudent(s));
     remove.className="danger-delete"; remove.setAttribute("aria-label","Excluir conta de "+(s.login_code||s.username||s.id));
     buttons.append(remove);
-    const studentRow=row(s.login_code ? s.login_code.toUpperCase()+' — '+(s.setup_pending?'Primeiro acesso pendente':s.username??'Apelido pendente') : s.username??'Apelido pendente',s.grade?s.grade+'º ano':'—',s.status,
+    const studentRow=row(s.login_code ? s.login_code.toUpperCase()+' — '+(s.setup_pending?'Primeiro acesso pendente':s.username??'Apelido pendente') : s.username??'Apelido pendente',s.grade?s.grade+'º ano':'—',s.status,licenseSelector(s,(mode,until)=>saveStudentLicense(s,mode,until)),
       s.last_login?date.format(new Date(s.last_login)):'Ainda não entrou',
       playTime(s.play_seconds),progress,number.format(s.coins)+' coins',buttons);
-    const [name,grade,account,lastLogin,active,activity,balance,controls]=studentRow.cells;
+    const [name,grade,account,license,lastLogin,active,activity,balance,controls]=studentRow.cells;
+    license.className="license-cell";license.dataset.label="Modalidade de licença";
     name.className='student-name';
     grade.dataset.label='Ano';
     account.dataset.label='Conta';
@@ -737,7 +788,7 @@ function renderStudents() {
     controls.className='student-action';
     return studentRow;
   }));
-  if(!students.length) empty(target,'Nenhum jogador encontrado.',8);
+  if(!students.length) empty(target,'Nenhum jogador encontrado.',9);
 }
 passwordCodeDialog.addEventListener('close',()=>{
   $('passwordCodeValue').textContent='';
@@ -1035,6 +1086,7 @@ for(const tab of document.querySelectorAll('[data-view]')) {
       candidate.setAttribute('aria-pressed',String(active));
       $(candidate.dataset.view).hidden=!active;
     }
+    if (tab.dataset.view==='students') void refreshPlayers();
     if (tab.dataset.view==='questionBank') loadQuestionBank();
     if (tab.dataset.view==='moderation') loadModeration();
   });
@@ -1429,5 +1481,5 @@ function connectQuestionImport() {
 if (typeof document !== 'undefined') connectQuestionImport();
 
 </script>
-<script src="./pv-commercial-admin.js?v=13.1"></script><script src="./pv-pix-test-admin.js"></script></body>
+<script src="./pv-commercial-admin.js?v=13.2"></script><script src="./pv-pix-test-admin.js"></script></body>
 </html>

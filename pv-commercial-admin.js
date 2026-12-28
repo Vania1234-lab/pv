@@ -19,27 +19,25 @@
  }
  function setSelection(){
   $('eduSelected').textContent=checked.size+' aluno(s) selecionado(s) — a seleção permanece ao alterar filtros.';
-  for(const id of ['eduGrant','eduAssign','eduRevoke'])$(id).disabled=educationBusy||checked.size===0;
- }
- function schoolOptions(){
-  const schools=[...new Set([...licenses.values()].map(l=>l.institution).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-  const filter=$('eduFilter'),old=filter.value,all=document.createElement('option');all.value='';all.textContent='Todas';
-  filter.replaceChildren(all);$('eduSchools').replaceChildren();
-  for(const school of schools){const option=document.createElement('option');option.value=school;option.textContent=school;filter.append(option);const suggestion=document.createElement('option');suggestion.value=school;$('eduSchools').append(suggestion);}
-  filter.value=schools.includes(old)?old:'';
+  for(const id of ['eduGrant','eduRevoke'])$(id).disabled=educationBusy||checked.size===0;
  }
  function render(){
-  const search=$('commercialSearch').value.toLowerCase().trim(),filter=$('commercialFilter').value,school=$('eduFilter').value;
+  const search=$('commercialSearch').value.toLowerCase().trim(),filter=$('commercialFilter').value;
   visible=[];
   list.replaceChildren();
   for(const s of students){
    const l=licenses.get(s.id);const identity=(s.login_code||s.username||s.id).toUpperCase(),name=s.username||'';
-   if(search&&!(identity+' '+name+' '+(l?.institution||'')).toLowerCase().includes(search)||filter&&l?.state!==filter||school&&l?.institution!==school)continue;
+   if(search&&!(identity+' '+name+' '+(l?.institution||'')).toLowerCase().includes(search)||filter&&l?.state!==filter)continue;
    visible.push(s.id);
    const tr=document.createElement('tr');const controls=document.createElement('div');controls.className='student-actions';
    controls.append(button('Gerenciar acesso',()=>open(s,l)));
    const cb=document.createElement('input');cb.type='checkbox';cb.checked=checked.has(s.id);cb.setAttribute('aria-label','Selecionar '+identity);cb.addEventListener('change',()=>{if(cb.checked)checked.add(s.id);else checked.delete(s.id);setSelection();});
-   const education=(l?.institution||'—')+(l?.education_valid_until?' • Gratuito até '+dateOnly(l.education_valid_until):'');
+   const education=window.pvLicenseSelector?window.pvLicenseSelector({...s,...l,education_suggested_until:s.education_suggested_until||config?.suggested_paid_until},async(action,until)=>{
+    if(educationBusy)throw new Error('Aguarde a operação em andamento.');
+    educationBusy=true;setSelection();
+    try{const res=await window.meritAPI('admin/educational-access',{p_students:[s.id],p_action:action,p_institution:null,p_free_until:until});if(!res?.ok)throw new Error('Não foi possível confirmar a licença.');await load();status('Modalidade atualizada.');}
+    finally{educationBusy=false;setSelection();}
+   }):(l?.education_active?'Gratuito até '+dateOnly(l.education_valid_until):'Cobrar após demonstração');
    for(const cell of [identity+(name&&name.toUpperCase()!==identity?' — '+name:''),label[l?.state]||'—',l?.demo_started_at?timestamp(l.demo_started_at):'—',l?.state==='educational'?dateOnly(l.education_valid_until):l?.paid_until?dateOnly(l.paid_until):l?.expires_at?timestamp(l.expires_at):'—',l?.remaining_days??'—',controls,education,cb])tr.append(td(cell));
    list.append(tr);
   }
@@ -51,7 +49,7 @@
   try{
    const [c,s,l]=await Promise.all([window.meritAPI('admin/commercial-settings',{}),window.meritAPI('admin/players',{}),window.meritAPI('admin/commercial-students',{})]);
    if(id!==requestId)return;config=c;students=s;licenses=new Map(l.map(x=>[x.id,x]));
-   for(const id of checked)if(!licenses.has(id))checked.delete(id);schoolOptions();displayConfig();render();status('');
+   for(const id of checked)if(!licenses.has(id))checked.delete(id);displayConfig();if(!$('eduUntil').value)$('eduUntil').value=config.suggested_paid_until||'';render();status('');
   }catch(e){if(id===requestId)status('Não foi possível consultar o módulo comercial. Verifique a migração V12. '+e.message);}
  }
  form.addEventListener('submit',async event=>{
@@ -68,7 +66,7 @@
  function open(s,l){
   selected=s;const f=$('commercialStudentForm').elements;f.days.value=l?.demo_days||config.demo_days;
   f.paid_until.value=l?.paid_until||config.paid_until_default||config.suggested_paid_until;
-  f.institution.value=l?.institution||'';f.free_until.value=l?.education_valid_until||config.paid_until_default||config.suggested_paid_until||'';
+  f.free_until.value=l?.education_active?l.education_valid_until:config.paid_until_default||config.suggested_paid_until||'';
   $('eduStudentInfo').textContent=l?.education_valid_until?'Licença gratuita até '+dateOnly(l.education_valid_until)+(l.education_active?' (vigente)':' (vencida)'):'Sem licença educacional gratuita.';
   $('commercialStudentIdentity').textContent='Aluno: '+(s.login_code||s.username||s.id)+' · '+(label[l?.state]||'—');
   $('commercialStudentInfo').textContent=l?.paid_until?'Validade atual: '+dateOnly(l.paid_until):l?.demo_started_at?'Início da demonstração: '+timestamp(l.demo_started_at):'Demonstração ainda não iniciada.';
@@ -89,27 +87,24 @@
   if(educationBusy)return;
   const ids=individual?(selected?[selected.id]:[]):[...checked];
   const f=$('commercialStudentForm').elements;
-  const institution=(individual?f.institution.value:$('eduInstitution').value).trim();
   const until=individual?f.free_until.value:$('eduUntil').value;
   const feedback=msg=>{if(individual)$('commercialStudentStatus').textContent=msg;else status(msg);};
   if(!ids.length||ids.length>500){feedback('Selecione de 1 a 500 alunos.');return;}
-  if(action!=='revoke'&&(institution.length<2||institution.length>120)){feedback('Informe o nome da instituição (2 a 120 caracteres).');return;}
   if(action==='grant'&&!until){feedback('Informe a data de validade.');return;}
-  const text=action==='grant'?'Liberar gratuitamente até '+dateOnly(until)+' em '+institution:action==='assign'?'Vincular à instituição '+institution:'Revogar apenas a licença gratuita';
+  const text=action==='grant'?'Liberar gratuitamente até '+dateOnly(until):'Retirar gratuidade e voltar às regras de cobrança';
   if(!confirm(text+' para '+ids.length+' aluno(s)? Pagamentos e progresso não serão alterados.'))return;
   educationBusy=true;setSelection();
   const buttons=[...dialog.querySelectorAll('button')],previous=buttons.map(b=>b.disabled);
   buttons.forEach(b=>b.disabled=true);
   try{
-   await window.meritAPI('admin/educational-access',{p_students:ids,p_action:action,p_institution:action==='revoke'?null:institution,p_free_until:action==='grant'?until:null});
+   await window.meritAPI('admin/educational-access',{p_students:ids,p_action:action,p_institution:null,p_free_until:action==='grant'?until:null});
    checked.clear();if(individual)dialog.close();await load();status('Operação educacional concluída para '+ids.length+' aluno(s).');
   }catch(e){feedback(e.message);}
   finally{educationBusy=false;buttons.forEach((b,i)=>b.disabled=previous[i]);setSelection();}
  }
  $('eduSelectAll').addEventListener('click',()=>{visible.forEach(id=>checked.add(id));render();});
  $('eduClear').addEventListener('click',()=>{checked.clear();render();});
- $('eduFilter').addEventListener('change',render);
- for(const [id,action] of [['eduGrant','grant'],['eduAssign','assign'],['eduRevoke','revoke'],['eduIndividualGrant','grant'],['eduIndividualAssign','assign'],['eduIndividualRevoke','revoke']])$(id).addEventListener('click',()=>educationChange(action,id.startsWith('eduIndividual')));
+ for(const [id,action] of [['eduGrant','grant'],['eduRevoke','revoke'],['eduIndividualGrant','grant'],['eduIndividualRevoke','revoke']])$(id).addEventListener('click',()=>educationChange(action,id.startsWith('eduIndividual')));
  $('commercialStudentForm').addEventListener('submit',e=>e.preventDefault());
  $('commercialDemo').addEventListener('click',()=>change('demo'));
  $('commercialPaid').addEventListener('click',()=>change('paid'));
