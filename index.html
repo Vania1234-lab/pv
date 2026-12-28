@@ -907,7 +907,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <section class="menu-goal"><div><h3>🎯 Próximo passo</h3><p id="menuGoal" aria-live="polite"></p></div><button id="menuGoalAction" type="button">Ir agora →</button></section>
 <div class="menu-section-heading"><h3>Explore a vila</h3></div>
 <nav id="menuNav" aria-label="Atalhos da Vila Mérit"></nav>
-<div class="menu-extra"><button id="visitHouses" class="menu-social" type="button"><span class="menu-social-icon" aria-hidden="true">🏘️</span><span class="menu-social-copy"><strong>Visitar casas</strong><small>Conheça as casas dos colegas</small></span><span aria-hidden="true">→</span></button><button id="changeCharacter" type="button"><span class="menu-social-icon" aria-hidden="true">👤</span><span class="menu-social-copy"><strong>Personalizar avatar</strong></span></button><button id="replayTutorial" type="button">❔ Rever tutorial da Vila</button></div>
+<div class="menu-extra"><button id="visitHouses" class="menu-social" type="button"><span class="menu-social-icon" aria-hidden="true">🏘️</span><span class="menu-social-copy"><strong>Visitar casas</strong><small>Tenha sua casa e as contas em dia</small></span><span aria-hidden="true">→</span></button><button id="changeCharacter" type="button"><span class="menu-social-icon" aria-hidden="true">👤</span><span class="menu-social-copy"><strong>Personalizar avatar</strong></span></button><button id="replayTutorial" type="button">❔ Rever tutorial da Vila</button></div>
 <details class="menu-settings" open>
 <summary>⚙️ Câmera e controles</summary>
 <div id="mapTools" class="map-tools" role="group" aria-label="Câmera da vila">
@@ -1167,6 +1167,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       const error=new Error(output?.error_description||output?.message||output?.error||output?.msg||'Não foi possível conectar. Tente novamente.');
       error.status=response.status;
       error.code=output?.error_code||output?.code;
+      if(role==='student' && ['vila_visit_house_required','vila_visit_bills_overdue'].includes(output?.details)) error.code=output.details;
       if(role==='student' && output?.details==='vila_commercial_expired'){error.code=output.details;window.dispatchEvent(new CustomEvent('vila-commercial-expired'));}
       if (role==='student' && ['vila_access_pending','vila_access_blocked'].includes(output?.details)) {
         error.code=output.details;
@@ -3691,8 +3692,18 @@ function statusLine(inside,text='') {
   inside.append(notice);
   return notice;
 }
+function showVisitError(section,notice,error) {
+  showError(notice,error);
+  const destination=error.code==='vila_visit_house_required'?'realtor':error.code==='vila_visit_bills_overdue'?'bank':null;
+  if (!destination) return false;
+  section.querySelector('[data-visit-help]')?.remove();
+  const help=button(destination==='realtor'?'Ir à Imobiliária':'Ir ao Banco da Vila',()=>show(destination),'primary');
+  help.dataset.visitHelp='true';section.append(help);
+  return true;
+}
 function searchHouses() {
   const section=openSocialView('Visitar casas');
+  section.append(block('p','Para visitar e deixar recados, você precisa ter sua casa alugada e estar com todas as contas vencidas pagas.','muted'));
   const form=block('form','','social-form');
   const caption=block('label','Apelido do morador');
   caption.htmlFor='houseSearch';
@@ -3735,7 +3746,7 @@ function searchHouses() {
       }
       notice.textContent=offset ? '' : 'Nenhuma casa aberta para esta busca.';
     } catch(error) {
-      showError(notice,error);
+      if (showVisitError(section,notice,error)) {list.replaceChildren();form.hidden=true;}
     } finally {
       running=false;
       submit.disabled=false;
@@ -3754,7 +3765,7 @@ async function openNeighborHouse(nickname) {
     const items=Object.fromEntries(house.items.map(id=>[id,{color:house.colors?.[id]}]));
     renderHouse({rented:true,items},house.nickname);
   } catch(error) {
-    showError(notice,error);
+    showVisitError(section,notice,error);
     section.append(button('Voltar às visitas',searchHouses));
   }
 }
@@ -3787,8 +3798,8 @@ function writeGuestNote(nickname) {
       form.hidden=true;
       notice.textContent='Recado registrado! Ele está aguardando a aprovação do morador.';
     } catch(error) {
-      showError(notice,error);
-      send.disabled=false;
+      const blocked=showVisitError(section,notice,error);
+      send.disabled=blocked;
     }
   });
 }
@@ -4155,7 +4166,7 @@ const TUTORIALS={
  house:{title:'Minha casa',lead:'Este é o seu espaço de conquistas!',steps:()=>[['Explore a casa','Use o joystick ou as setas para caminhar e ajuste o zoom para ver os detalhes.'],['Acompanhe suas conquistas','Compre itens na Loja para preencher a casa. No Resumo, veja o que já conquistou.'],['Receba visitas','No Mural, abra ou feche sua casa para visitas e escolha quais recados publicar. Mantenha as contas em dia para andar pela casa.']]},
  arcade:{title:'Fliperama',lead:'Faça uma pausa e divirta-se!',steps:()=>[['Escolha uma máquina','Escolha entre Cobrinha, Corrida Retrô, Galinha na Rua, Tênis, Pênaltis e Vôlei de Praia.'],['Planeje suas fichas','1 Merit Coin compra 4 fichas. Cada partida custa 1 ficha. Contas vencidas bloqueiam o acesso.']]},
  square:{title:'Praça Central',lead:'A praça é um ponto de encontro da Vila Mérit.',steps:()=>[['Explore a vila','Use a praça como referência para conhecer os caminhos, as construções e os lugares do mapa.'],['Escolha um objetivo','Abra o Menu para ir à Escola, ao Banco, à Loja ou à sua casa.']]},
- visits:{title:'Visitar casas',lead:'Conheça o que seus colegas estão construindo!',steps:()=>[['Encontre um morador','Pesquise pelo apelido ou escolha uma casa aberta para visitas.'],['Explore a casa do colega','Conheça os itens e as conquistas do morador, sem alterar nada.'],['Deixe um recado respeitoso','O dono da casa decide se publica seu recado. Mensagens ofensivas não são permitidas e a administração também acompanha os murais.']]},
+ visits:{title:'Visitar casas',lead:'Conheça o que seus colegas estão construindo! Para visitar, alugue sua casa e mantenha as contas em dia.',steps:()=>[['Encontre um morador','Pesquise pelo apelido ou escolha uma casa aberta para visitas.'],['Explore a casa do colega','Conheça os itens e as conquistas do morador, sem alterar nada.'],['Deixe um recado respeitoso','O dono da casa decide se publica seu recado. Mensagens ofensivas não são permitidas e a administração também acompanha os murais.']]},
  avatar:{title:'Personalizar avatar',lead:'Dê ao personagem um estilo que combine com você!',steps:()=>[['Escolha a aparência','Personalize o personagem com as opções de cabelo, pele e roupa disponíveis.'],['Salve sua escolha','Continue explorando a vila com seu avatar. Alterar a aparência não apaga seu progresso.']]}
 };
 const tutorialSession=new Set();
