@@ -775,7 +775,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </svg>
 </button>
 </div></div>
-<button id="startGame" class="primary">Entrar</button>
+<label>Código de ativação (somente novas contas)<input name="activation" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Deixe vazio após o primeiro acesso"></label><button id="startGame" class="primary">Entrar</button>
 <div class="auth-actions">
 <p class="muted">Solicite seu login e senha inicial à administradora.</p>
 <button id="openRecovery" type="button">Esqueci minha senha</button>
@@ -789,7 +789,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <label>Apelido no jogo<input name="nickname" required minlength="3" maxlength="24" autocomplete="off"></label>
 <label>Senha atual<input id="setupCurrent" name="current" type="password" required autocomplete="current-password"></label>
 <button type="button" class="password-toggle" aria-controls="setupCurrent" aria-pressed="false" aria-label="Mostrar senha atual">👁</button>
-<label>Nova senha<input id="setupPassword" name="password" type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>
+<label>Código de ativação (se recebeu um)<input name="activation" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Nova senha<input id="setupPassword" name="password" type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>
 <button type="button" class="password-toggle" aria-controls="setupPassword" aria-pressed="false" aria-label="Mostrar nova senha">👁</button>
 <label>Confirme a nova senha<input name="repeat" type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>
 <button type="submit" class="primary">Salvar e criar avatar</button>
@@ -1015,7 +1015,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
   }
   async function studentAuth(path,payload) {
     if(path==='student-setup') {
-      const result=await request('/functions/v1/vila-predefined',{token:await token(),data:{action:'setup',nickname:payload.nickname,current:payload.current,password:payload.password}});
+      const result=await request('/functions/v1/vila-predefined',{token:await token(),data:{action:'setup',nickname:payload.nickname,current:payload.activation ? payload.current+':'+payload.activation.trim().toUpperCase() : payload.current,password:payload.password}});
       save(null);
       return result;
     }
@@ -1062,10 +1062,11 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       const username=payload.username.trim().toLowerCase();
       if (role==='student' && !username.includes('@') && !/^[a-z0-9._-]{3,32}$/.test(username)) throw new Error('Informe seu e-mail ou seu apelido.');
       const email=role==='admin'||username.includes('@')?username:username+'@contas-vilamerit.example.com';
+      const loginPassword=role==='student'&&payload.activation?.trim()?payload.password+':'+payload.activation.trim().toUpperCase():payload.password;
       let session;
       if (role==='student' && !username.includes('@')) {
-        session=await request('/functions/v1/vila-nickname-login',{data:{nickname:username,password:payload.password}});
-      } else session=await request('/auth/v1/token?grant_type=password',{data:{email,password:payload.password}});
+        session=await request('/functions/v1/vila-nickname-login',{data:{nickname:username,password:loginPassword}});
+      } else session=await request('/auth/v1/token?grant_type=password',{data:{email,password:loginPassword}});
       save(session);
       try {return await (role==='admin'?rpc('admin/activate'):studentAccount(null,true));}
       catch(error){if(error.status!==409) save(null);throw error;}
@@ -4317,6 +4318,7 @@ function enterOnline(data) {
   if(data.firstAccess){
     studentLogin.elements.username.value=data.login||studentLogin.elements.username.value;
     accountMode('first','Este é seu primeiro acesso.');
+    byId('firstAccessForm').elements.activation.value=studentLogin.elements.activation.value;
     return;
   }
   accept(data);
@@ -4449,6 +4451,7 @@ bindAccountForm(firstAccessForm,async data=>{
   firstAccessForm.reset();
   studentLogin.elements.username.value=result.login;
   studentLogin.elements.password.value='';
+  studentLogin.elements.activation.value='';
   returnToLogin('Senha e apelido salvos. Entre com seu login e a nova senha para criar o avatar.');
 });
 byId('openRecovery').addEventListener('click',()=>{

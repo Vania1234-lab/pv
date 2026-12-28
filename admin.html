@@ -236,20 +236,20 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <label>Acesso ao jogo<select id="gameAccessFilter"><option value="">Todos</option><option value="pending">Aguardando liberação</option><option value="approved">Liberado</option><option value="blocked">Bloqueado</option></select></label>
 </div>
 <p id="playerAccessStatus" class="hint" role="status"></p>
-<p class="hint">As contas PV são liberadas na criação. Para contas existentes ou senha esquecida, gere um código de recuperação. O login PV permanece fixo mesmo quando o aluno escolhe seu apelido.</p>
+<p class="hint">As novas contas PV aguardam a liberação manual. Para contas existentes ou senha esquecida, gere um código de recuperação. O login PV permanece fixo mesmo quando o aluno escolhe seu apelido.</p>
 <details class="student-create">
 <summary>Criar conta de aluno</summary>
-<p class="hint">Use um código como PV0001. A senha inicial deve ter de 12 a 72 caracteres. A conta é liberada automaticamente, sem e-mail.</p>
+<p class="hint">Use um login como PV0001. A senha inicial é fixa. Cada conta recebe um código de ativação exclusivo; entregue-o em particular e libere o acesso na lista.</p>
 <form id="createStudent" class="fields">
 <label>Login PV <input name="username" placeholder="PV0001" pattern="[Pp][Vv][0-9]{4,10}" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
 <label>Ano <select name="grade"><option value="6">6º ano</option><option value="7">7º ano</option><option value="8">8º ano</option><option value="9">9º ano</option></select></label>
-<label>Senha inicial <input id="initialPassword" name="password" type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label><button type="button" data-password="initialPassword">Mostrar senha</button><button type="button" id="generatePassword">Gerar senha</button>
+<label>Senha inicial <input id="initialPassword" name="password" type="password" value="pvgame123456789" readonly autocomplete="off"></label><button type="button" data-password="initialPassword">Mostrar senha</button>
 <button class="primary">Cadastrar</button>
 </form>
 <p id="studentCreateStatus" class="hint" role="status"></p>
 </details>
 <details class="student-create">
-<summary>Gerar contas em lote</summary>
+<summary>Gerar contas em lote</summary><p class="hint">Mesma senha inicial para todos; código de ativação individual. As contas começam pendentes.</p>
 <form id="batchAccounts" class="fields">
 <label>Primeiro número<input name="start" type="number" min="1" max="9999999999" value="1" required></label>
 <label>Quantidade<input name="count" type="number" min="1" max="500" value="10" required></label>
@@ -260,9 +260,9 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 </details>
 <section class="panel" id="initialCredentials" hidden>
 <h3>Credenciais iniciais geradas nesta sessão</h3>
-<p class="hint">As senhas iniciais ficam apenas nesta tela até sair ou recarregar. Exporte antes de fechar e entregue em particular. Depois da troca pelo aluno, a senha definitiva não pode ser consultada: use o código de recuperação.</p>
+<p class="hint">Os códigos de ativação ficam apenas nesta tela até sair ou recarregar. Exporte antes de fechar e entregue em particular. Depois da troca pelo aluno, a senha definitiva não pode ser consultada: use o código de recuperação.</p>
 <div class="tools"><button type="button" id="toggleCredentials" aria-pressed="false">Mostrar senhas</button><button type="button" id="downloadCredentials">Exportar CSV</button><button type="button" id="clearCredentials">Limpar lista da tela</button></div>
-<div class="scroll"><table><thead><tr><th>Login</th><th>Ano</th><th>Senha inicial</th><th>Liberação</th></tr></thead><tbody id="credentialRows"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Login</th><th>Ano</th><th>Senha inicial</th><th>Código de ativação</th><th>Liberação</th></tr></thead><tbody id="credentialRows"></tbody></table></div>
 </section>
 <p class="hint student-note">O tempo ativo é uma estimativa da atividade com o jogo aberto.</p>
 <div class="scroll"><table class="students-table"><thead><tr><th scope="col">Usuário</th><th scope="col">Ano</th><th scope="col">Conta</th><th scope="col">Último acesso</th><th scope="col">Tempo ativo</th><th scope="col">Progresso</th><th scope="col">Saldo</th><th scope="col">Ação</th></tr></thead><tbody id="studentRows"></tbody></table></div>
@@ -392,7 +392,7 @@ Gabarito: C</pre>
 <p id="creditStatus" role="status" class="hint"></p>
 </form>
 </dialog>
-<dialog id="passwordCodeDialog" aria-labelledby="passwordCodeTitle">
+<dialog id="deleteStudentDialog" aria-labelledby="deleteStudentTitle"><form id="deleteStudentForm"><h2 id="deleteStudentTitle">Excluir conta permanentemente</h2><p id="deleteStudentName"></p><p>Isso remove login, avatar, moedas, casa, compras, questões e demais dados vinculados. Não é possível desfazer. Para preservar os dados, use Bloquear.</p><label>Digite EXCLUIR para confirmar<input name="confirm" autocomplete="off" required pattern="EXCLUIR"></label><div class="tools"><button class="danger-delete" type="submit" disabled>Excluir definitivamente</button><button type="button" id="cancelDeleteStudent">Cancelar</button></div><p id="deleteStudentStatus" role="status"></p></form></dialog><style>.danger-delete{background:#9d253d!important;color:#fff!important;border-color:#d24b61!important}.danger-delete:disabled{opacity:.55;cursor:not-allowed}</style><dialog id="passwordCodeDialog" aria-labelledby="passwordCodeTitle">
 <form method="dialog">
 <h2 id="passwordCodeTitle">Código de recuperação</h2>
 <p id="passwordCodeStudent"></p>
@@ -545,6 +545,8 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       return request('/rest/v1/rpc/vila_admin_player_progress',{data:{},token:await token()});
     if(path==='admin/password-code' && role==='admin')
       return request('/rest/v1/rpc/vila_issue_student_password_code',{data:payload,token:await token()});
+    if(path==='admin/delete-student' && role==='admin')
+      return request('/rest/v1/rpc/vila_admin_delete_student',{data:payload,token:await token()});
     if(path==='admin/player-access' && role==='admin')
       return request('/rest/v1/rpc/vila_set_student_access',{data:payload,token:await token()});
     if(path==='admin/questions' && role==='admin')
@@ -558,7 +560,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       finally {save(null);}
       return {ok:true};
     }
-    if(path==='admin/predefined') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'create',...payload}});
+    if(path==='admin/predefined') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'create_v11_1',...payload}});
     if (path==='admin/student') {
       await request('/functions/v1/vila-pilot-student',{token:await token(),data:payload});
       return rpc('admin');
@@ -577,6 +579,9 @@ const dashboard = $('dashboard');
 const status = $('status');
 const creditDialog = $('creditDialog');
 const passwordCodeDialog = $('passwordCodeDialog');
+const deleteStudentDialog=$('deleteStudentDialog');
+const deleteStudentForm=$('deleteStudentForm');
+let deletionTarget=null, deletingStudent=false;
 let data = null;
 let creditedStudent = null;
 let pendingCredit = null;
@@ -611,6 +616,7 @@ function showLogin() {
   $('refresh').hidden=true;
   if(creditDialog.open) creditDialog.close();
   if(passwordCodeDialog.open) passwordCodeDialog.close();
+  if(deleteStudentDialog.open&&!deletingStudent)deleteStudentDialog.close();
 }
 function message(text) { status.textContent=text; }
 function row(...values) {
@@ -674,6 +680,9 @@ function renderStudents() {
       recover.setAttribute('aria-label','Gerar código de senha para '+s.username);
       buttons.append(recover);
     }
+    const remove=action("Excluir conta",()=>openDeleteStudent(s));
+    remove.className="danger-delete"; remove.setAttribute("aria-label","Excluir conta de "+(s.login_code||s.username||s.id));
+    buttons.append(remove);
     const studentRow=row(s.login_code ? s.login_code.toUpperCase()+' — '+(s.setup_pending?'Primeiro acesso pendente':s.username??'Apelido pendente') : s.username??'Apelido pendente',s.grade?s.grade+'º ano':'—',s.status,
       s.last_login?date.format(new Date(s.last_login)):'Ainda não entrou',
       playTime(s.play_seconds),progress,number.format(s.coins)+' coins',buttons);
@@ -713,6 +722,32 @@ async function issuePasswordCode(student,button) {
   }
 }
 let accessChanges=0;
+function openDeleteStudent(s){
+ if(deletingStudent)return;
+ deletionTarget={id:s.id,identity:s.login_code||s.username||s.id};
+ deleteStudentForm.reset();$('deleteStudentName').textContent='Conta: '+deletionTarget.identity.toUpperCase()+(s.login_code&&s.username&&s.username!==s.login_code?' — '+s.username:'');
+ $('deleteStudentStatus').textContent='';
+ deleteStudentForm.querySelector('[type=submit]').disabled=true;
+ deleteStudentDialog.showModal();
+}
+deleteStudentForm.addEventListener('input',()=>{deleteStudentForm.querySelector('[type=submit]').disabled=deletingStudent||deleteStudentForm.elements.confirm.value!=='EXCLUIR';});
+$('cancelDeleteStudent').addEventListener('click',()=>{if(!deletingStudent)deleteStudentDialog.close();});
+deleteStudentDialog.addEventListener('cancel',event=>{if(deletingStudent)event.preventDefault();});
+deleteStudentForm.addEventListener('submit',async event=>{
+ event.preventDefault();if(deletingStudent||!deletionTarget||deleteStudentForm.elements.confirm.value!=='EXCLUIR')return;
+ const target=deletionTarget, submit=deleteStudentForm.querySelector('[type=submit]');
+ deletingStudent=true;accessChanges++;submit.disabled=true;$('cancelDeleteStudent').disabled=true;
+ $('deleteStudentStatus').textContent='Excluindo conta…';
+ try {
+  const result=await api('admin/delete-student',{p_student:target.id,p_confirm:'EXCLUIR',p_identity:target.identity});
+  if(!result?.ok)throw new Error('Não foi possível confirmar a exclusão.');
+  if(data?.students){data.students=data.students.filter(s=>s.id!==target.id);if(!dashboard.hidden)renderStudents();}
+  const i=credentials.findIndex(c=>c.login.toLowerCase()===target.identity.toLowerCase());
+  if(i>=0){credentials.splice(i,1);showCredentials();}
+  deleteStudentDialog.close();$('playerAccessStatus').textContent='Conta '+target.identity.toUpperCase()+' excluída.';
+ }catch(error){$('deleteStudentStatus').textContent=error.message;}
+ finally{deletingStudent=false;accessChanges--;$('cancelDeleteStudent').disabled=false;submit.disabled=deleteStudentForm.elements.confirm.value!=='EXCLUIR';}
+});
 async function changePlayerAccess(student,nextState) {
   const notice=$('playerAccessStatus');
   const buttons=Array.from($('studentRows').querySelectorAll('.student-actions button')).filter(button=>!button.disabled);
@@ -737,7 +772,7 @@ async function changePlayerAccess(student,nextState) {
   }
 }
 async function refreshPlayers() {
-  if (!data || accessChanges || document.hidden || $('students').hidden || creditDialog.open || passwordCodeDialog.open ||
+  if (!data || accessChanges || document.hidden || $('students').hidden || creditDialog.open || passwordCodeDialog.open || deleteStudentDialog.open ||
       $('studentRows').contains(document.activeElement)) return;
   try {
     const students=await api('admin/players');
@@ -1019,7 +1054,8 @@ $('createStudent').addEventListener('submit',async event=>{
   notice.textContent='Cadastrando…';
   try {
     const result=await api('admin/predefined',{username:nickname,password:password.value,grade:Number(grade.value)});
-    addCredential(nickname,password.value,Number(grade.value),result.approved);
+    if(!result.activation_code||result.approved)throw new Error("Atualize primeiro a função vila-predefined no Supabase.");
+    addCredential(nickname,password.value,Number(grade.value),result.approved,result.activation_code);
     password.type='password';
     document.querySelector('[data-password="initialPassword"]').textContent='Mostrar senha';
     render(await api('admin'));
@@ -1030,28 +1066,24 @@ $('createStudent').addEventListener('submit',async event=>{
 });
 const credentials=[];
 let visibleCredentials=false, batchRunning=false,stopBatch=false;
-function randomPassword(){
- const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
- const random=crypto.getRandomValues(new Uint8Array(20));
- return 'Pv!'+Array.from(random,x=>alphabet[x%alphabet.length]).join('');
-}
+const INITIAL_PASSWORD="pvgame123456789";
 for(const button of document.querySelectorAll('[data-password]'))button.addEventListener('click',()=>{
  const input=$(button.dataset.password);const reveal=input.type==='password';input.type=reveal?'text':'password';
  button.textContent=reveal?'Esconder senha':'Mostrar senha';button.setAttribute('aria-pressed',String(reveal));
 });
-$('generatePassword').addEventListener('click',()=>{$('initialPassword').value=randomPassword();});
+
 function showCredentials(){
  $('initialCredentials').hidden=!credentials.length;
- $('credentialRows').replaceChildren(...credentials.map(c=>row(c.login.toUpperCase(),c.grade+'º ano',visibleCredentials?c.password:'••••••••••••',c.approved?'Liberado':'Liberação pendente')));
+ $('credentialRows').replaceChildren(...credentials.map(c=>row(c.login.toUpperCase(),c.grade+'º ano',visibleCredentials?c.password:'••••••••••••',visibleCredentials?c.activationCode:'••••••••••••',c.approved?'Liberado':'Liberação pendente')));
  $('toggleCredentials').textContent=visibleCredentials?'Esconder senhas':'Mostrar senhas';
  $('toggleCredentials').setAttribute('aria-pressed',String(visibleCredentials));
 }
-function addCredential(login,password,grade,approved){credentials.push({login,password,grade,approved});visibleCredentials=false;showCredentials();}
+function addCredential(login,password,grade,approved,activationCode){credentials.push({login,password,grade,approved,activationCode});visibleCredentials=false;showCredentials();}
 $('toggleCredentials').addEventListener('click',()=>{visibleCredentials=!visibleCredentials;showCredentials();});
 $('clearCredentials').addEventListener('click',()=>{if(confirm('Já guardou as credenciais? Limpar a lista não exclui as contas.')){credentials.length=0;visibleCredentials=false;showCredentials();}});
 $('downloadCredentials').addEventListener('click',()=>{
  const quote=x=>'"'+String(x).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
- const csv=['Login;Ano;Senha inicial;Liberação',...credentials.map(c=>[c.login.toUpperCase(),c.grade,c.password,c.approved?'Liberado':'Pendente'].map(quote).join(';'))].join('\r\n');
+ const csv=['Login;Ano;Senha inicial;Código de ativação;Liberação',...credentials.map(c=>[c.login.toUpperCase(),c.grade,c.password,c.activationCode,c.approved?'Liberado':'Pendente'].map(quote).join(';'))].join('\r\n');
  const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=element('a');a.href=url;a.download='Credenciais_PV.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 });
 $('cancelBatch').addEventListener('click',()=>{stopBatch=true;});
@@ -1063,9 +1095,9 @@ $('batchAccounts').addEventListener('submit',async event=>{
  let ok=0,failed=0,processed=0;const notice=$('batchNotice');
  try{
   for(let i=0;i<count&&!stopBatch;i++){
-   const username='pv'+String(start+i).padStart(4,'0'),password=randomPassword();
+   const username='pv'+String(start+i).padStart(4,'0'),password=INITIAL_PASSWORD;
    notice.textContent='Processando '+(i+1)+' de '+count+' — '+username.toUpperCase();
-   try{const result=await api('admin/predefined',{username,password,grade});addCredential(username,password,grade,result.approved);ok++;}
+   try{const result=await api('admin/predefined',{username,password,grade});if(!result.activation_code||result.approved)throw new Error('Atualize primeiro a função vila-predefined no Supabase.');addCredential(username,password,grade,result.approved,result.activation_code);ok++;}
    catch(error){failed++;if(error.status!==409){notice.textContent='Lote interrompido: '+error.message;stopBatch=true;}}
    processed++;
   }
