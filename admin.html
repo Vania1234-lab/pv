@@ -294,6 +294,13 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <div class="tools fields"><button type="button" id="pvPixCheck">Verificar conexão</button><button type="button" id="pvPixCreate">Simular pagamento Pix</button><button type="button" id="pvPixStatus" disabled>Consultar confirmação</button></div>
 <p id="pvPixNotice" role="status" aria-live="polite" class="hint">Aguardando teste.</p>
 </section>
+<section class="expense-card" aria-labelledby="pvRealTitle">
+<h3 id="pvRealTitle">Pix automático — V14</h3>
+<p class="hint">A produção depende da credencial e do webhook configurados no servidor. Verifique a conexão antes de habilitar. Pedidos em revisão exigem conferência manual.</p>
+<div class="tools fields"><button type="button" id="pvRealCheck">Verificar produção</button><button type="button" id="pvRealList">Atualizar cobranças</button></div>
+<p id="pvRealStatus" role="status" class="hint">Produção ainda não verificada.</p>
+<div class="scroll"><table><thead><tr><th>Aluno</th><th>Valor</th><th>Validade</th><th>Estado</th><th>Confirmação</th><th>Ordem</th></tr></thead><tbody id="pvRealOrders"></tbody></table></div>
+</section>
 <section class="expense-card" aria-labelledby="eduTitle">
 <h3 id="eduTitle">Alterar modalidades em lote</h3>
 <p class="hint">Selecione um ou mais alunos na lista. A licença gratuita não registra venda e não altera pagamentos ou progresso. O bloqueio manual continua independente.</p>
@@ -580,6 +587,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
     if ((path==='play/social' && role==='student') || (path==='admin/social' && role==='admin'))
       return request('/rest/v1/rpc/vila_house_social',{data:payload,token:await token()});
     if(role==='admin' && path==='admin/educational-access') return request('/rest/v1/rpc/vila_education_admin',{data:payload,token:await token()});
+    if(role==='admin' && path==='admin/pix-real') return request('/functions/v1/vila-pix-real',{data:payload,token:await token()});
     if(role==='admin' && path==='admin/pix-test') return request('/functions/v1/vila-pix-test',{data:payload,token:await token()});
     if(role==='admin' && ['admin/commercial-settings','admin/commercial-students','admin/commercial-student'].includes(path)){const names={'admin/commercial-settings':'vila_commercial_admin_settings','admin/commercial-students':'vila_commercial_admin_students','admin/commercial-student':'vila_commercial_admin_student'};return request('/rest/v1/rpc/'+names[path],{data:payload||{},token:await token()});}
     if(path==='admin/players' && role==='admin')
@@ -1482,5 +1490,5 @@ function connectQuestionImport() {
 if (typeof document !== 'undefined') connectQuestionImport();
 
 </script>
-<script src="./pv-commercial-admin.js?v=13.4"></script><script src="./pv-pix-test-admin.js"></script></body>
+<script src="./pv-commercial-admin.js?v=13.4"></script><script src="./pv-pix-test-admin.js"></script><script src="./pv-pix-real-admin.js"></script></body>
 </html>
