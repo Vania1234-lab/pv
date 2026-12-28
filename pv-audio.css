@@ -1,0 +1,44 @@
+/* Compact audio HUD, visually consistent with the existing pixel-RPG controls. */
+.pv-audio-controls {
+  display:inline-flex; align-items:center; justify-content:center; gap:3px;
+  width:max-content; max-width:100%; box-sizing:border-box; padding:3px;
+  background:#20352df2; border:1px solid #c9a15a; border-radius:5px;
+  color:#fff0bb; box-shadow:0 2px 0 #14261c;
+  font:800 12px/1 system-ui,sans-serif; white-space:nowrap; pointer-events:auto;
+}
+.pv-audio-controls button, #modal .pv-audio-controls button, #menuModal .pv-audio-controls button {
+  display:grid; place-items:center; width:32px; min-width:32px; height:34px; min-height:34px;
+  margin:0; padding:0; border:1px solid #9e773e; border-radius:4px;
+  color:#fff0bb; background:#344b38; box-shadow:none; font:800 17px/1 system-ui,sans-serif;
+  touch-action:manipulation; cursor:pointer;
+}
+.pv-audio-controls button:hover, #modal .pv-audio-controls button:hover, #menuModal .pv-audio-controls button:hover {background:#52674a;color:#fff4ce}
+.pv-audio-controls button:disabled, #modal .pv-audio-controls button:disabled, #menuModal .pv-audio-controls button:disabled {opacity:.45;cursor:default}
+.pv-audio-controls button:focus-visible {outline:2px solid #ffe6a3;outline-offset:1px}
+.pv-audio-controls .pv-audio-value {min-width:31px;text-align:center;font-variant-numeric:tabular-nums}
+.pv-audio-map {position:absolute;z-index:6;top:calc(max(10px,env(safe-area-inset-top)) + 57px);right:max(10px,env(safe-area-inset-right))}
+#modal .dialog-head .pv-audio-dialog {grid-column:1/-1;grid-row:2;justify-self:end}
+#menuModal .menu-head .pv-audio-menu {grid-column:1/-1;justify-self:end}
+.tutorial-header .pv-audio-tutorial {flex:none}
+@media(min-width:720px) {
+  #modal:not(.house-expanded) .dialog-head {grid-template-columns:minmax(0,1fr) auto auto auto}
+  #modal:not(.house-expanded) .dialog-head .pv-audio-dialog {grid-column:3;grid-row:1;justify-self:end}
+  #modal:not(.house-expanded) .dialog-head #close {grid-column:4;grid-row:1}
+}
+@media(max-width:850px),(max-height:480px),(pointer:coarse) {
+  #modal.house-expanded[data-house-section="house"] .dialog-head {grid-template-columns:minmax(56px,1fr) auto minmax(146px,1fr)}
+  #modal.house-expanded[data-house-section="house"] .dialog-head .pv-audio-dialog {
+    grid-column:3;grid-row:1;justify-self:end;pointer-events:auto;
+  }
+}
+@media(max-width:400px) {
+  .pv-audio-controls {gap:2px;padding:2px}
+  .pv-audio-controls button, #modal .pv-audio-controls button, #menuModal .pv-audio-controls button {width:28px;min-width:28px;height:32px;min-height:32px}
+  .pv-audio-controls .pv-audio-value {min-width:29px}
+  #modal.house-expanded[data-house-section="house"] .dialog-head {grid-template-columns:minmax(52px,1fr) auto minmax(122px,1fr)}
+}
+@media(max-height:450px) and (orientation:landscape) {
+  #modal.pv-arcade-full .dialog-head {grid-template-columns:minmax(0,1fr) auto auto auto}
+  #modal.pv-arcade-full .dialog-head .pv-audio-dialog {grid-column:3;grid-row:1}
+  #modal.pv-arcade-full .dialog-head #close {grid-column:4;grid-row:1}
+}

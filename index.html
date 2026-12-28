@@ -700,6 +700,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 .pv-arcade-stage .pv-arcade-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(80%,260px);height:17px;z-index:8}
 @media(max-height:450px) and (orientation:landscape){.pv-arcade-stick-slot{width:94px;height:94px}.pv-arcade-bottom{padding-top:4px}}
 </style>
+<link rel="stylesheet" href="./pv-audio.css">
 </head>
 <body>
 <div id="pvLoadingScreen" class="pv-loading-screen" role="status" aria-live="polite">
@@ -918,6 +919,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <header class="dialog-head"><h2 id="dialogTitle"></h2><div class="hud-wallet" aria-label="Saldo em Merit Coins"><span class="hud-coin" aria-hidden="true">🪙</span><span data-live-coins aria-live="polite">0</span><span class="hud-unit">MC</span></div><button id="close" aria-label="Voltar para a vila">Voltar</button></header>
 <div id="content"></div>
 </dialog>
+<script src="./pv-audio.js"></script>
 <script>
 window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publishable_6iDgvRV3RohQR8bPhFukjg_6zCczU6C"};
 
@@ -1941,6 +1943,7 @@ async function schoolApi(subject,action,index=null,choice=null,attempt=null){
 }
 function refreshSchool(){return loadSchool(null);}
 async function loadSchool(subject){
+ window.pvAudio?.setScene('escola');
  const request=++schoolRequest;
  refreshActiveShop=null;
  disposeHouse();
@@ -2575,6 +2578,7 @@ function playArcade(mode){
 }
 
 function show(key) {
+  window.pvAudio?.setScene(key==='school'?'escola':key==='arcade'?'fliperama':'vila');
   disposeArcade();
   refreshActiveShop = null;
   disposeHouse();
@@ -2775,6 +2779,7 @@ function renderQuestion(subject,index,[question,answers],attempt) {
         if(!content.contains(options))return;
         selected.classList.add(result.correct ? 'correct' : 'incorrect');
         if (result.correct) {
+          if (modal.open && Number(result.reward)>0) window.pvAudio?.coin();
           feedback.textContent='Acertou! Você ganhou '+result.reward+' Merit Coin.';
         } else if (result.finished) {
           feedback.textContent='As duas tentativas terminaram. Este desafio foi encerrado.';
@@ -3416,6 +3421,7 @@ function social(action,input={}) {
   return api('play/social',{p_action:action,p_input:input});
 }
 function openSocialView(title) {
+  window.pvAudio?.setScene('vila');
   stopMovement();
   refreshActiveShop=null;
   disposeHouse();
@@ -3849,6 +3855,7 @@ function paintPreview(key,preview,appearance) {
   context.drawImage(avatarArt.draw(frame,appearance),4,5);
 }
 function openCharacterPicker() {
+  window.pvAudio?.setScene('vila');
   stopMovement();
   focusDestination=guide;
   byId('dialogTitle').textContent='Escolha seu personagem';
