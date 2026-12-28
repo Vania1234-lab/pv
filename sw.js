@@ -3,10 +3,10 @@
 // login, saldo, questões, mural, painel administrativo ou chamada ao Supabase.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v10-20261228';
+const CACHE = PREFIX + 'v11-20261228';
 const at = path => new URL(path, SCOPE).href;
 const STATIC = [
-  'offline.html', 'manifest.webmanifest', 'pv-install.js', 'pv-audio.js', 'pv-audio.css',
+  'offline.html', 'manifest.webmanifest', 'pv-install.js', 'pv-audio.js', 'pv-audio.css', 'pv-school-v11.js', 'pv-school-v11.css',
   'icons/pv-192.png', 'icons/pv-512.png',
   'icons/pv-maskable-512.png', 'icons/apple-touch-icon.png'
 ].map(at);

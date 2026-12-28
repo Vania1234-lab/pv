@@ -701,6 +701,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 @media(max-height:450px) and (orientation:landscape){.pv-arcade-stick-slot{width:94px;height:94px}.pv-arcade-bottom{padding-top:4px}}
 </style>
 <link rel="stylesheet" href="./pv-audio.css">
+<link rel="stylesheet" href="./pv-school-v11.css">
 </head>
 <body>
 <div id="pvLoadingScreen" class="pv-loading-screen" role="status" aria-live="polite">
@@ -920,6 +921,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <div id="content"></div>
 </dialog>
 <script src="./pv-audio.js"></script>
+<script src="./pv-school-v11.js"></script>
 <script>
 window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publishable_6iDgvRV3RohQR8bPhFukjg_6zCczU6C"};
 
@@ -1076,6 +1078,8 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       return request('/rest/v1/rpc/vila_house_billing',{data:payload,token:await token()});
     if(path==='play/school-subject' && role==='student')
       return request('/rest/v1/rpc/vila_subject_school',{data:payload,token:await token()});
+    if(path==='play/school-performance' && role==='student')
+      return request('/rest/v1/rpc/vila_school_performance',{data:payload,token:await token()});
     if(path==='play/activity' && role==='student')
       return request('/rest/v1/rpc/vila_record_play_activity',{data:{},token:await token()});
     if ((path==='play/social' && role==='student') || (path==='admin/social' && role==='admin'))
@@ -1942,6 +1946,17 @@ async function schoolApi(subject,action,index=null,choice=null,attempt=null){
  return result;
 }
 function refreshSchool(){return loadSchool(null);}
+function schoolCreditCallbacks(subject=null){return {refresh:()=>loadSchool(subject),history:openSchoolPerformance};}
+function openSchoolPerformance(){
+ window.pvAudio?.setScene('escola');
+ ++schoolRequest;
+ byId('dialogTitle').textContent='Meu Desempenho';
+ const root=block('section','','pv11-dashboard');
+ content.replaceChildren(root);
+ if(!modal.open)modal.showModal();
+ if(!window.pvSchoolV11){root.append(block('p','Atualize o aplicativo para carregar o painel.','notice'),button('Voltar ao mapa da escola',refreshSchool,'primary'));return;}
+ window.pvSchoolV11.openPerformance({root,request:filters=>api('play/school-performance',filters),back:refreshSchool,subjects:SCHOOL_SUBJECTS,active:()=>modal.open&&content.contains(root)});
+}
 async function loadSchool(subject){
  window.pvAudio?.setScene('escola');
  const request=++schoolRequest;
@@ -1965,6 +1980,7 @@ async function loadSchool(subject){
 function renderSchoolMap(result){
  byId('dialogTitle').textContent='Escola · Mapa das salas';
  content.replaceChildren(block('p',progress.grade+'º ano • Escolha uma sala para responder aos desafios.','muted'));
+ if(window.pvSchoolV11)content.append(window.pvSchoolV11.creditPanel(result.school_credit,schoolCreditCallbacks()));
  const map=block('div','','school-map');
  map.setAttribute('aria-label','Mapa das disciplinas');
  for(const room of SCHOOL_SUBJECTS){
@@ -1987,12 +2003,19 @@ function renderSubject(subject,result){
  const navigation=block('div','','school-navigation');
  navigation.append(button('← Mapa da escola',refreshSchool),block('span',progress.grade+'º ano','muted'));
  content.append(navigation);
+ if(window.pvSchoolV11)content.append(window.pvSchoolV11.creditPanel(result.school_credit,schoolCreditCallbacks(subject)));
  const stat=result.subject_school;
  if(!stat){content.append(block('p','Não foi possível carregar esta disciplina.','notice'),button('Atualizar',()=>loadSchool(subject),'primary'));return;}
  content.append(block('p',stat.completed+'/'+stat.total+' desafios finalizados','muted'));
  if(!stat.total){content.append(block('h3','Nenhuma questão cadastrada ainda'),block('p','Novos desafios aparecerão aqui quando forem publicados.'),button('Escolher outra matéria',refreshSchool,'primary'));return;}
  if(stat.next_index===null){content.append(block('h3','Você terminou os desafios desta matéria!'),block('p','Continue estudando em outra sala.'),button('Escolher outra matéria',refreshSchool,'primary'));return;}
  if(!Array.isArray(result.subject_question)){content.append(block('p','Desafio indisponível.','notice'),button('Atualizar',()=>loadSchool(subject),'primary'));return;}
+ if(!window.pvSchoolV11?.validCredit(result.school_credit)){
+  content.append(block('p','Os créditos ainda não foram confirmados pelo servidor. Atualize para continuar.','notice'),button('Atualizar',()=>loadSchool(subject),'primary'));return;
+ }
+ if(stat.attempt===1&&result.school_credit.available===0){
+  content.append(block('h3','Você usou todos os seus créditos'),block('p','Novos créditos ficam disponíveis à meia-noite, no horário de Brasília. Você pode revisar as questões no painel Meu Desempenho ou terminar uma segunda tentativa pendente.'),button('Voltar ao mapa da escola',refreshSchool,'primary'));return;
+ }
  renderQuestion(subject,stat.next_index,result.subject_question,stat.attempt);
 }
 let disposeHouse = () => {};
@@ -2777,6 +2800,7 @@ function renderQuestion(subject,index,[question,answers],attempt) {
       try {
         const result = await schoolApi(subject,'answer',index,choice,attempt);
         if(!content.contains(options))return;
+        window.pvSchoolV11?.updateCredit(content,result.school_credit,schoolCreditCallbacks(subject));
         selected.classList.add(result.correct ? 'correct' : 'incorrect');
         if (result.correct) {
           if (modal.open && Number(result.reward)>0) window.pvAudio?.coin();
@@ -2796,6 +2820,7 @@ function renderQuestion(subject,index,[question,answers],attempt) {
       }
     }));
   }
+  if(attempt===2)chance.append(document.createTextNode(' · Não consome crédito'));
   content.append(chance,block('h3',question),options,feedback,actions);
 }
 function overdueNotice(title,detail){
@@ -3894,7 +3919,7 @@ const TUTORIALS={
   ['Construa e explore','Na Loja, compre móveis para personalizar sua casa. Visite colegas e deixe recados respeitosos, com aprovação do morador.'],
   ['Use os controles','Movimente o avatar com o joystick, as setas ou WASD. Arraste a pequena aba do joystick para reposicioná-lo. Use o Menu para ir a qualquer lugar.']]
  },
- school:{title:'Escola',lead:'É aqui que você aprende e ganha Merit Coins!',steps:()=>[['Escolha uma matéria','Matemática, Língua Portuguesa, História, Geografia, Ciências, Inglês ou Educação Financeira.'],['Responda aos desafios','Cada questão acertada rende 1 Merit Coin. Você pode tentar duas vezes; se errar as duas, não recebe moeda.'],['Planeje sua próxima conquista','Use suas moedas para pagar as contas, alugar a casa e comprar seus itens.']]},
+ school:{title:'Escola',lead:'É aqui que você aprende e ganha Merit Coins!',steps:()=>[['Escolha uma matéria','Matemática, Língua Portuguesa, História, Geografia, Ciências, Inglês ou Educação Financeira.'],['Responda aos desafios','Cada questão acertada rende 1 Merit Coin. Você recebe 16 créditos por dia, que acumulam. A segunda tentativa é gratuita; se errar as duas, não recebe moeda. Consulte Meu Desempenho para revisar seus resultados.'],['Planeje sua próxima conquista','Use suas moedas para pagar as contas, alugar a casa e comprar seus itens.']]},
  bank:{title:'Banco da Vila',lead:'O banco ajuda você a cuidar do seu dinheiro!',steps:()=>[['Consulte o saldo','Confira quanto possui e acompanhe o extrato das movimentações.'],['Pague as contas','Aluguel, água, energia, internet e supermercado têm vencimento semanal. A caixa de correio avisa quando existem pendências.'],['Evite atrasos','Contas vencidas bloqueiam a Loja e a movimentação na sua casa, que fica cinza. Pague todas as vencidas para recuperar o acesso.']]},
  realtor:{title:'Imobiliária',lead:'Aqui começa a conquista da sua casa!',steps:()=>[['Junte moedas','Confira o valor do aluguel na Imobiliária. Caso faltem moedas, volte à Escola.'],['Alugue a casa','Pague o primeiro aluguel para receber a chave. A casa começa vazia e você pode mobiliá-la aos poucos.'],['Cuide do orçamento','Depois de alugar, acompanhe as contas semanais no Banco.']]},
  shop:{title:'Loja · Merit Magazine',lead:'Transforme sua casa no lugar dos seus sonhos!',steps:()=>[['Escolha seus itens','Explore os cômodos e veja os preços dos móveis, eletrônicos e itens de lazer. Alguns itens têm opções de cor.'],['Planeje a compra','Confira seu saldo e reserve moedas para as contas da semana. Os móveis aparecem na sua casa após a compra.'],['Mantenha as contas em dia','Se houver contas vencidas, a Loja fica bloqueada até que você as pague.']]},
