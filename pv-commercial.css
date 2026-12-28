@@ -1,0 +1,21 @@
+#pvCommercial[hidden],#pvTrialNotice[hidden]{display:none!important}
+#pvCommercial{position:fixed;inset:0;z-index:2147483000;background:#0a1c15;overflow:auto;color:#fff2bd;display:grid;place-items:center;padding:clamp(8px,1.2vw,20px);font-family:system-ui,sans-serif}
+#pvCommercial .pv-commercial-frame{width:min(100%,1680px);min-height:min(92vh,860px);display:grid;grid-template-columns:34% 66%;align-items:stretch;background:#17301f;border:3px solid #b97e19;box-shadow:0 0 0 4px #573d16,0 14px 60px #0009}
+#pvCommercial .pv-commercial-art{position:relative;overflow:hidden;min-height:100%;background:#172c35}
+#pvCommercial .pv-commercial-art img{position:absolute;inset:0 auto auto 0;width:294.2%;max-width:none;height:100%;object-fit:fill;display:block}
+#pvCommercial .pv-commercial-board{background:radial-gradient(ellipse at top,#123c27,#092417 62%,#061b13);border:clamp(4px,.7vw,10px) double #e8b849;padding:clamp(12px,2vw,32px);display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,1.05vw,16px);text-align:center;min-width:0}
+#pvCommercial h1,#pvCommercial h2,#pvCommercial p{margin:0;color:inherit}
+#pvCommercial h1{font-size:clamp(26px,4.1vw,66px);line-height:1.1;font-weight:1000;letter-spacing:.035em;color:#ffd25b;text-shadow:3px 3px #734808}
+#pvCommercial h2{font-size:clamp(19px,2.8vw,44px);line-height:1.13;color:#ffe09b;font-weight:900}
+#pvCommercial .pv-commercial-price{border:4px double #e8b849;padding:10px 8px;background:#143e27;box-shadow:0 5px 0 #382f10}
+#pvCommercial .pv-commercial-price span{display:block;font-size:clamp(16px,2.2vw,36px);font-weight:900;color:#fbcf5c}
+#pvCommercial #pvCommercialPrice{font-weight:1000;line-height:1.05;font-size:clamp(40px,6.8vw,110px);color:#ffcf42;text-shadow:4px 4px #7a4d09;font-variant-numeric:tabular-nums}
+#pvCommercial .pv-commercial-step{color:#ffd166;font-size:clamp(17px,2vw,34px);font-weight:850}
+#pvCommercial .pv-commercial-primary{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;width:100%;font-size:clamp(16px,1.8vw,30px);border:3px solid #e5b946;background:#155c32;color:#fff0b1;box-shadow:0 4px #684b13;border-radius:5px;padding:10px 12px;font-weight:850;cursor:pointer;text-decoration:none}
+#pvCommercial .pv-commercial-primary:hover{background:#237b43}#pvCommercial button:disabled{opacity:.45;cursor:not-allowed}
+#pvCommercial .pv-commercial-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#pvCommercial .pv-commercial-actions button{min-height:44px;background:#203a2b;color:#fff2c1;border:1px solid #c5a15b;padding:8px 14px;border-radius:5px;font-weight:700}
+#pvCommercial #pvCommercialFeedback{min-height:1.3em;overflow-wrap:anywhere;color:#f5d78f}
+#pvCommercial #pvCommercialPixDisplay{font-size:clamp(12px,1.1vw,18px);overflow-wrap:anywhere;color:#e5debb}
+#pvTrialNotice{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:1000;color:#ffeab3;background:#17341fe8;border:1px solid #dfb15a;border-radius:12px;padding:7px 12px;font-size:12px;pointer-events:none;font-weight:700;text-align:center;max-width:80vw}
+@media(max-width:700px){#pvCommercial{padding:6px;place-items:start stretch}#pvCommercial .pv-commercial-frame{grid-template-columns:1fr;min-height:0}#pvCommercial .pv-commercial-art{height:clamp(140px,27vh,250px);min-height:0}#pvCommercial .pv-commercial-art img{width:294.2%;height:auto;top:-20%}#pvCommercial .pv-commercial-board{padding:14px;gap:10px}#pvCommercial h1{font-size:32px}#pvCommercial #pvCommercialPrice{font-size:54px}}
