@@ -86,6 +86,10 @@ header {justify-content:space-between}
 .identity {flex-wrap:nowrap;gap:14px}
 .header-actions {margin-left:auto}
 .header-actions button {background:#0d192ae8}
+/* V12.1 — botão de saída sempre acessível, inclusive após rolar a página. */
+#exit:not([hidden]){position:fixed;z-index:10000;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:48px;padding:10px 19px;color:#fff;background:#a43143;border:2px solid #ffa0ac;border-radius:10px;box-shadow:0 5px 20px #0009;font-size:1rem;font-weight:800;white-space:nowrap}
+body:has(#exit:not([hidden])){padding-bottom:78px}
+@media(max-width:480px){#exit:not([hidden]){right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));padding:9px 13px;font-size:.9rem}}
 .pixel-mark {
   display:block;flex:0 0 45px;width:45px;height:45px;background:#112436;border:1px solid #529b99;
   position:relative;box-shadow:inset 0 0 0 3px #0c1728;
@@ -196,6 +200,7 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 </style>
 </head>
 <body>
+<button type="button" id="exit" hidden aria-label="Sair do painel administrativo">↪ Sair do painel</button>
 <main>
 <header class="masthead">
 <div class="identity">
@@ -204,7 +209,7 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 </div>
 <div class="header-actions">
 <button type="button" id="refresh" hidden>Atualizar</button>
-<button type="button" id="exit" hidden>Sair</button>
+
 </div>
 </header>
 <form id="login" class="panel">
@@ -281,6 +286,12 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 </form>
 <p class="hint">A cobrança é manual: confira o pagamento na sua conta antes de confirmar. As contas e progressos ficam preservados quando vence o acesso. A mudança de duração padrão vale para novas demonstrações; use Gerenciar acesso para ajustar um aluno.</p>
 <p id="commercialStatus" role="status" class="hint"></p>
+<section class="expense-card" aria-labelledby="pvPixTestTitle">
+<h3 id="pvPixTestTitle">Laboratório Pix — V13 (ambiente de teste)</h3>
+<p class="hint">Teste oficial do Mercado Pago: R$ 50,00 fictícios. Não envie dinheiro. Não registra compra real nem libera alunos.</p>
+<div class="tools fields"><button type="button" id="pvPixCheck">Verificar conexão</button><button type="button" id="pvPixCreate">Simular pagamento Pix</button><button type="button" id="pvPixStatus" disabled>Consultar confirmação</button></div>
+<p id="pvPixNotice" role="status" aria-live="polite" class="hint">Aguardando teste.</p>
+</section>
 <div class="tools fields"><label>Buscar aluno<input id="commercialSearch" type="search"></label><label>Situação<select id="commercialFilter"><option value="">Todas</option><option value="not_started">Não iniciou</option><option value="trial">Demonstração</option><option value="paid">Pago</option><option value="expired">Vencido</option><option value="disabled">Controle desligado</option></select></label><button type="button" id="commercialReload">Atualizar</button></div>
 <div class="scroll"><table><thead><tr><th>Aluno</th><th>Situação comercial</th><th>Início da demo</th><th>Validade</th><th>Dias restantes</th><th>Ação</th></tr></thead><tbody id="commercialStudents"></tbody></table></div></section>
 <dialog id="commercialStudentDialog" aria-labelledby="commercialStudentIdentity"><form id="commercialStudentForm"><h3 id="commercialStudentIdentity"></h3><p id="commercialStudentInfo"></p><label>Duração da demonstração (dias)<input name="days" type="number" min="1" max="365" required></label><button type="button" id="commercialDemo">Salvar duração da demonstração</button><label>Acesso pago válido até<input name="paid_until" type="date" required></label><button type="button" id="commercialPaid" class="primary">Confirmar pagamento / renovar</button><p id="commercialStudentStatus" role="status"></p><button type="button" id="commercialClose">Fechar</button></form></dialog>
@@ -558,6 +569,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       return request('/rest/v1/rpc/vila_record_play_activity',{data:{},token:await token()});
     if ((path==='play/social' && role==='student') || (path==='admin/social' && role==='admin'))
       return request('/rest/v1/rpc/vila_house_social',{data:payload,token:await token()});
+    if(role==='admin' && path==='admin/pix-test') return request('/functions/v1/vila-pix-test',{data:payload,token:await token()});
     if(role==='admin' && ['admin/commercial-settings','admin/commercial-students','admin/commercial-student'].includes(path)){const names={'admin/commercial-settings':'vila_commercial_admin_settings','admin/commercial-students':'vila_commercial_admin_students','admin/commercial-student':'vila_commercial_admin_student'};return request('/rest/v1/rpc/'+names[path],{data:payload||{},token:await token()});}
     if(path==='admin/players' && role==='admin')
       return request('/rest/v1/rpc/vila_admin_player_progress',{data:{},token:await token()});
@@ -1049,7 +1061,11 @@ login.addEventListener('submit',async event=>{
   finally{submit.disabled=false;}
 });
 $('exit').addEventListener('click',async()=>{
-  try{await api('logout',{});credentials.length=0;location.reload();}catch(error){message(error.message);}
+  const button=$('exit');if(button.disabled)return;
+  button.disabled=true;button.textContent='Saindo…';
+  try{await api('logout',{});}
+  catch(error){console.warn('Não foi possível confirmar a revogação remota; a sessão local foi removida.',error.message);}
+  finally{credentials.length=0;visibleCredentials=false;showLogin();location.reload();}
 });
 $('createStudent').addEventListener('submit',async event=>{
   event.preventDefault();
@@ -1405,5 +1421,5 @@ function connectQuestionImport() {
 if (typeof document !== 'undefined') connectQuestionImport();
 
 </script>
-<script src="./pv-commercial-admin.js"></script></body>
+<script src="./pv-commercial-admin.js"></script><script src="./pv-pix-test-admin.js"></script></body>
 </html>
