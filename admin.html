@@ -199,6 +199,7 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .expense-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
 .expense-footer strong{color:#ffe39a}
 #expenseStatus{min-height:1.2em;margin:8px 0 0}
+.anti-admin-form{display:grid;gap:14px}.anti-admin-form fieldset{border:1px solid #53677b;border-radius:8px;padding:12px;display:grid;gap:9px;min-width:0}.anti-admin-form legend{color:#ffe3a0;font-weight:bold;padding:0 8px}.anti-admin-form label{display:grid;gap:5px}.anti-admin-form textarea{width:100%;resize:vertical;min-height:50px;padding:10px;border:1px solid #597083;border-radius:5px;background:#101e2c;color:#f2f5f7;font:inherit;box-sizing:border-box}.anti-admin-list{display:grid;gap:8px}.anti-admin-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;background:#192b3d;border:1px solid #42566a;border-radius:6px;padding:12px}.anti-admin-item small{grid-column:1;color:#aac3d6}.anti-admin-item button{grid-column:2;grid-row:1/3;align-self:center}
 </style>
 </head>
 <body>
@@ -227,6 +228,7 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <button type="button" data-view="commercial" aria-controls="commercial" aria-pressed="false">Gestão comercial</button><button type="button" data-view="shop" aria-controls="shop" aria-pressed="false">Loja e contas</button>
 <button type="button" data-view="questions" aria-controls="questions" aria-pressed="false">Cadastrar questões</button>
 <button type="button" data-view="questionBank" aria-controls="questionBank" aria-pressed="false">Banco de questões</button>
+<button type="button" data-view="antibullying" aria-controls="antibullying" aria-pressed="false">Centro Antibullying</button>
 <button type="button" data-view="moderation" aria-controls="moderation" aria-pressed="false">Recados</button>
 <button type="button" data-view="history" aria-controls="history" aria-pressed="false">Extrato de ajustes</button>
 </nav>
@@ -421,6 +423,16 @@ Gabarito: C</pre>
 <p id="questionBankStatus" role="status"></p>
 <div id="questionBankList"></div>
 </section>
+<section id="antibullying" class="panel" hidden>
+<h2>Centro Antibullying</h2>
+<p class="hint">Uma situação por dia, 3 questões com 4 alternativas. A rotação segue a ordem do banco e reinicia quando chega ao fim. Cada acerto vale 1 Merit Coin, sem usar os créditos da Escola. Situações publicadas ficam protegidas para preservar o histórico.</p>
+<div class="tools"><button type="button" id="antiNew">Nova situação</button><button type="button" id="antiReload">Atualizar banco</button></div>
+<h3 id="antiEditorTitle">Cadastrar nova situação</h3>
+<form id="antiForm" class="anti-admin-form">
+<label>Título<input id="antiTitle" maxlength="160" required></label>
+<label>Texto da situação<textarea id="antiStory" rows="10" maxlength="12000" required></textarea></label>
+<fieldset><legend>Questão 1</legend><label>Enunciado<textarea id="antiQ0" rows="3" maxlength="1600" required></textarea></label><label>Alternativa A<textarea id="antiOpt0_0" rows="2" maxlength="1000" required></textarea></label><label>Alternativa B<textarea id="antiOpt0_1" rows="2" maxlength="1000" required></textarea></label><label>Alternativa C<textarea id="antiOpt0_2" rows="2" maxlength="1000" required></textarea></label><label>Alternativa D<textarea id="antiOpt0_3" rows="2" maxlength="1000" required></textarea></label><label>Gabarito<select id="antiKey0" required><option value="">Escolher</option><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label><label>Habilidade trabalhada (opcional)<textarea id="antiSkill0" rows="2" maxlength="600"></textarea></label></fieldset><fieldset><legend>Questão 2</legend><label>Enunciado<textarea id="antiQ1" rows="3" maxlength="1600" required></textarea></label><label>Alternativa A<textarea id="antiOpt1_0" rows="2" maxlength="1000" required></textarea></label><label>Alternativa B<textarea id="antiOpt1_1" rows="2" maxlength="1000" required></textarea></label><label>Alternativa C<textarea id="antiOpt1_2" rows="2" maxlength="1000" required></textarea></label><label>Alternativa D<textarea id="antiOpt1_3" rows="2" maxlength="1000" required></textarea></label><label>Gabarito<select id="antiKey1" required><option value="">Escolher</option><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label><label>Habilidade trabalhada (opcional)<textarea id="antiSkill1" rows="2" maxlength="600"></textarea></label></fieldset><fieldset><legend>Questão 3</legend><label>Enunciado<textarea id="antiQ2" rows="3" maxlength="1600" required></textarea></label><label>Alternativa A<textarea id="antiOpt2_0" rows="2" maxlength="1000" required></textarea></label><label>Alternativa B<textarea id="antiOpt2_1" rows="2" maxlength="1000" required></textarea></label><label>Alternativa C<textarea id="antiOpt2_2" rows="2" maxlength="1000" required></textarea></label><label>Alternativa D<textarea id="antiOpt2_3" rows="2" maxlength="1000" required></textarea></label><label>Gabarito<select id="antiKey2" required><option value="">Escolher</option><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label><label>Habilidade trabalhada (opcional)<textarea id="antiSkill2" rows="2" maxlength="600"></textarea></label></fieldset><button id="antiSave" type="submit" class="primary">Salvar situação</button><p id="antiFormStatus" role="status"></p></form>
+<h3>Banco de situações</h3><p id="antiListStatus" role="status"></p><div id="antiList" class="anti-admin-list"></div></section>
 <section id="moderation" class="panel" hidden>
 <h2>Moderação de recados</h2>
 <p class="hint">Acompanhe todos os recados enviados, inclusive os publicados. Na Praça, a administradora aprova os comentários antes da publicação; nas casas, o morador decide. Você pode recusar pendentes ou retirar publicações ofensivas; o histórico permanece disponível.</p>
@@ -593,6 +605,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
     if(path==='play' && role==='student') return studentAccount(null,false);
     if(path==='play/activity' && role==='student')
       return request('/rest/v1/rpc/vila_record_play_activity',{data:{},token:await token()});
+    if(path==='admin/antibullying' && role==='admin') return request('/rest/v1/rpc/vila_antibullying_v20',{data:payload,token:await token()});
     if(path==='admin/square' && role==='admin') return request('/rest/v1/rpc/vila_square_v17',{data:payload,token:await token()});
     if ((path==='play/social' && role==='student') || (path==='admin/social' && role==='admin'))
       return request('/rest/v1/rpc/vila_house_social',{data:payload,token:await token()});
@@ -1125,13 +1138,59 @@ for(const tab of document.querySelectorAll('[data-view]')) {
     if (tab.dataset.view==='students') void refreshPlayers();
     if (tab.dataset.view==='questionBank') loadQuestionBank();
     if (tab.dataset.view==='moderation') loadModeration();
+    if (tab.dataset.view==='antibullying') loadAntibullyingAdmin();
   });
 }
+let antiAdminCases=[],antiAdminId=null,antiAdminRequest=0,antiAdminBusy=false;
+function antiAdminApi(action,input={}){return api('admin/antibullying',{p_action:action,p_input:input});}
+function antiAdminFill(c=null,copy=false){
+ antiAdminId=c&&!copy?c.id:null;
+ $('antiTitle').value=c?.title||'';$('antiStory').value=c?.story||'';
+ for(let i=0;i<3;i++){
+  const q=c?.questions[i];$('antiQ'+i).value=q?.prompt||'';$('antiKey'+i).value=q?String(q.correct):'';$('antiSkill'+i).value=q?.skill||'';
+  for(let j=0;j<4;j++)$('antiOpt'+i+'_'+j).value=q?.choices[j]||'';
+ }
+ $('antiEditorTitle').textContent=antiAdminId?'Editar situação #'+antiAdminId:copy?'Nova cópia da situação':'Cadastrar nova situação';
+ $('antiFormStatus').textContent='';
+}
+async function loadAntibullyingAdmin(){
+ const request=++antiAdminRequest;
+ $('antiListStatus').textContent='Carregando banco…';
+ try{
+  const data=await antiAdminApi('admin_list');
+  if(request!==antiAdminRequest)return;
+  antiAdminCases=data.cases||[];
+  $('antiListStatus').textContent=antiAdminCases.length+' situações · '+antiAdminCases.length*3+' questões. Rotação diária automática (Brasília).';
+  const list=$('antiList');list.replaceChildren();
+  for(const c of antiAdminCases){
+   const item=element('article');item.className='anti-admin-item';
+   const title=element('strong','#'+c.id+' · '+c.title);
+   const note=element('small',c.published?'Publicada em '+c.last_day.split('-').reverse().join('/')+' · histórico protegido':'Ainda não publicada · disponível na rotação');
+   const edit=action(c.published?'Criar cópia':'Editar',()=>{antiAdminFill(c,c.published);$('antiEditorTitle').scrollIntoView({behavior:'smooth',block:'start'});$('antiTitle').focus();});
+   item.append(title,note,edit);list.append(item);
+  }
+ }catch(e){if(request===antiAdminRequest)$('antiListStatus').textContent=e.message;}
+}
+$('antiNew').addEventListener('click',()=>{antiAdminFill();$('antiTitle').focus();});
+$('antiReload').addEventListener('click',loadAntibullyingAdmin);
+$('antiForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(antiAdminBusy)return;
+ const questions=Array.from({length:3},(_,i)=>({prompt:$('antiQ'+i).value.trim(),choices:Array.from({length:4},(_,j)=>$('antiOpt'+i+'_'+j).value.trim()),correct:Number($('antiKey'+i).value),skill:$('antiSkill'+i).value.trim()}));
+ if(questions.some((q,i)=>!q.prompt||q.choices.some(v=>!v)||$('antiKey'+i).value===''||new Set(q.choices.map(x=>x.toLocaleLowerCase())).size!==4)){ $('antiFormStatus').textContent='Preencha as três questões, quatro alternativas diferentes e um gabarito por questão.';return;}
+ antiAdminBusy=true;$('antiSave').disabled=true;$('antiFormStatus').textContent='Salvando…';
+ try{
+  const result=await antiAdminApi('admin_save',{id:antiAdminId,title:$('antiTitle').value.trim(),story:$('antiStory').value.trim(),questions});
+  antiAdminFill();$('antiFormStatus').textContent='Situação #'+result.id+' salva no banco!';
+  await loadAntibullyingAdmin();
+ }catch(e){$('antiFormStatus').textContent=e.message;}finally{antiAdminBusy=false;$('antiSave').disabled=false;}
+});
+
 $('search').addEventListener('input',renderStudents);
 $('gameAccessFilter').addEventListener('change',renderStudents);
 $('category').addEventListener('change',renderProducts);
 $('cancelCredit').addEventListener('click',()=>creditDialog.close());
 $('refresh').addEventListener('click',async()=>{
+  if (!$('antibullying').hidden) {await loadAntibullyingAdmin();return;}
   if (!$('moderation').hidden) {
     await loadModeration();
     return;

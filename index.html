@@ -589,6 +589,35 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </style>
 <style id="pvArcadeStyles">
 /* The original day/night map pixels and camera geometry are unchanged. */
+
+#world .pin.pv-anti-sign{display:grid;place-items:center;transform:translate(-50%,-50%);width:190px;height:46px;min-height:0;padding:2px 0;z-index:2;border:3px solid #b5ddbc;border-radius:2px;background:#174b45;color:#fff6c9;font:bold 16px/1.05 ui-monospace,monospace;white-space:normal;text-align:center;box-shadow:0 3px 0 #16291d;text-shadow:1px 1px #101d18}
+#world .pin.pv-anti-sign:hover,#world .pin.pv-anti-sign.near{background:#277061;border-color:#ffdc75}
+#menuNav [data-place="antibullying"] .menu-tile-art{display:grid;place-items:center;background:#245e52;color:#fff0b5;border:2px solid #a5be89;font-size:24px}
+#menuNav [data-place="antibullying"] .menu-tile-art::before{content:none}
+#menuNav [data-place="antibullying"] .menu-tile-art::after{content:"♥"}
+.anti-center{display:grid;gap:16px;line-height:1.55;max-width:830px;margin:auto;color:#f6ead0}
+.anti-heading{padding:18px;border:2px solid #ab985c;border-radius:12px;background:#174b45;text-align:center;color:#fff4c8}
+.anti-heading h2,.anti-story h2{margin:0 0 8px}
+.anti-heading p{margin:0;color:#fff1c8}
+.anti-metrics{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.anti-metrics strong{flex:1;min-width:95px;padding:8px;text-align:center;border-radius:8px;background:#203944;color:#ffedb7}
+.anti-center progress{width:100%;height:16px;accent-color:#8ed2a1}
+.anti-story,.anti-question{border:1px solid #9c8b60;background:#f6e8c9;color:#32291d;border-radius:10px;padding:16px;margin:0;min-width:0}
+.anti-story small{font-weight:bold;color:#426849}
+.anti-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.04rem;margin:0}
+.anti-question legend{padding:4px 12px;border-radius:6px;background:#2f6255;color:white;font-weight:bold}
+.anti-prompt{font-weight:bold;margin-top:0}
+.anti-options{display:grid;gap:9px;margin-bottom:10px}
+.anti-option{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:12px;border:1px solid #9d9278;border-radius:8px;background:#fffaf0;color:#29251c;min-height:48px;overflow-wrap:anywhere}
+.anti-option input{width:20px;height:20px;flex:0 0 20px;accent-color:#28654e;margin-top:2px}
+.anti-option:has(input:checked){outline:2px solid #357e64}
+.anti-option.anti-correct{background:#d7efd7;border-color:#317144}
+.anti-option.anti-wrong{background:#f5d6ce;border-color:#b45643}
+.anti-submit{width:100%;min-height:48px}
+.anti-feedback{margin:8px 0 0;color:#284a36;font-weight:bold}
+.anti-complete,.anti-support{padding:13px;background:#244c45;border:1px solid #9cb784;border-radius:8px;color:#fff3d4;margin:0}
+@media(max-width:600px){.anti-story,.anti-question{padding:12px}.anti-center{gap:12px}.anti-option{font-size:1rem}.anti-metrics strong{font-size:.84rem}}
+
 #world .pin.pv-arcade-sign{display:grid;place-items:center;transform:translate(-50%,-50%);width:150px;height:30px;min-height:0;padding:0;z-index:2;border:2px solid #315777;border-radius:1px;background:#112c47;color:#fff4ce;font:bold 19px/1 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;box-shadow:inset 0 0 0 1px #091d30,0 2px #09131d;text-shadow:1px 2px #09131d;cursor:pointer}
 #world .pin.pv-arcade-sign:hover,#world .pin.pv-arcade-sign.near{background:#193e61;border-color:#ffd87b;color:#ffe9a2}
 #opening .pv-arcade-preview-sign{--mw:min(100vw,168.4210526dvh);position:absolute;left:calc(50% + var(--mw)*.40234);top:calc(50% - var(--mw)*.17643);width:calc(var(--mw)*.09765);height:calc(var(--mw)*.01953);transform:translate(-50%,-50%);display:grid;place-items:center;border:1px solid #315777;background:#112c47;color:#fff4ce;font:bold calc(var(--mw)*.01237)/1 ui-monospace,monospace;letter-spacing:.02em;pointer-events:none;text-shadow:1px 1px #09131d}
@@ -1498,6 +1527,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       return request('/rest/v1/rpc/vila_school_performance',{data:payload,token:await token()});
     if(path==='play/activity' && role==='student')
       return request('/rest/v1/rpc/vila_record_play_activity',{data:{},token:await token()});
+    if(path==='play/antibullying' && role==='student') return request('/rest/v1/rpc/vila_antibullying_v20',{data:payload,token:await token()});
     if(path==='play/square' && role==='student') return request('/rest/v1/rpc/vila_square_v17',{data:payload,token:await token()});
     if ((path==='play/social' && role==='student') || (path==='admin/social' && role==='admin'))
       return request('/rest/v1/rpc/vila_house_social',{data:payload,token:await token()});
@@ -1949,7 +1979,8 @@ const locations = {
   shop:{name:'Merit Magazine',pin:[74,27],door:[74,39.5]},
   house:{name:'Minha Casa',pin:[23,58],door:[23,66]},
   square:{name:'Praça Central',pin:[74,58],door:[74,68]},
-  arcade:{name:'Fliperama',pin:[90.17,28.96],door:[91.3,40.5]}
+  arcade:{name:'Fliperama',pin:[90.17,28.96],door:[91.3,40.5]},
+  antibullying:{name:'Centro Antibullying',pin:[60.25,87.9],door:[61.8,95]}
 };
 const spawn = [62,52];
 const sidewalks = [
@@ -3034,6 +3065,77 @@ function playArcade(mode){
  if(!document.fullscreenElement&&document.fullscreenEnabled&&document.documentElement.requestFullscreen){try{Promise.resolve(document.documentElement.requestFullscreen()).then(()=>{ownsFullscreen=true;if(disposed&&!modal.classList.contains('pv-arcade-full')&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});}).catch(()=>{});}catch{}}
 }
 
+function antiApi(action,input={}){return api('play/antibullying',{p_action:action,p_input:input});}
+function openAntibullying(){
+ const root=block('section','','anti-center');
+ content.replaceChildren(root);
+ const alive=()=>modal.open&&content.contains(root);
+ let busy=false;
+ function render(data){
+  if(!alive())return;
+  root.replaceChildren();
+  if(!data.available){
+   root.append(block('h2','Centro Antibullying'),block('p','Ainda não há situação disponível. Volte mais tarde.','notice'),button('Atualizar',openAntibullying));return;
+  }
+  const answered=data.questions.filter(q=>q.answer).length;
+  const correct=data.questions.filter(q=>q.answer?.correct).length;
+  const heading=block('header','','anti-heading');
+  heading.append(block('h2','Respeito transforma a Vila'),block('p','Uma situação por dia · 3 questões · 1 Merit Coin por acerto'));
+  const metrics=block('div','','anti-metrics');
+  metrics.append(block('strong',answered+' / 3 respondidas'),block('strong',correct+' / 3 acertos'),block('strong',correct+' MC ganhos'));
+  const bar=document.createElement('progress');bar.max=3;bar.value=answered;bar.setAttribute('aria-label','Questões respondidas hoje');
+  root.append(heading,metrics,bar);
+  const story=block('article','','anti-story');
+  story.append(block('small','Situação do dia · '+data.day.split('-').reverse().join('/')),block('h2',data.title),block('p',data.story,'anti-text'));
+  root.append(story);
+  data.questions.forEach((q,index)=>{
+   const field=block('fieldset','','anti-question');
+   field.append(block('legend','Questão '+(index+1)),block('p',q.prompt,'anti-prompt'));
+   const form=block('div','','anti-options');
+   let selected=null;
+   const submit=button('Confirmar resposta',async()=>{
+    if(busy||selected===null)return;
+    busy=true;submit.disabled=true;
+    const all=[...root.querySelectorAll('button,input')].map(b=>[b,b.disabled]); all.forEach(([b])=>b.disabled=true);
+    feedback.textContent='Corrigindo…';
+    try{
+     const result=await antiApi('answer',{day:data.day,case_id:data.case_id,index,choice:selected});
+     if(result.snapshot&&player())accept(result.snapshot);
+     if(alive())render(result);
+    }catch(error){
+     if(alive()){
+      feedback.textContent=error.message||'Não foi possível enviar. Tente atualizar.';
+      all.forEach(([b,disabled])=>b.disabled=disabled);submit.disabled=false;
+      feedback.append(document.createTextNode(' '),button('Atualizar situação',openAntibullying));
+     }
+    }finally{busy=false;}
+   },'primary anti-submit');
+   submit.disabled=true;
+   q.choices.forEach((choice,i)=>{
+    const label=block('label','','anti-option');
+    const radio=document.createElement('input');radio.type='radio';radio.name='anti-'+index;radio.value=String(i);
+    radio.checked=q.answer?.choice===i;radio.disabled=!!q.answer;
+    radio.addEventListener('change',()=>{selected=i;submit.disabled=false;});
+    label.append(radio,block('span','ABCD'[i]+') '+choice));
+    if(q.answer&&i===q.answer.correct_choice)label.classList.add('anti-correct');
+    if(q.answer&&i===q.answer.choice&&!q.answer.correct)label.classList.add('anti-wrong');
+    form.append(label);
+   });
+   field.append(form);
+   const feedback=block('p','','anti-feedback');feedback.setAttribute('role','status');
+   if(q.answer){
+    feedback.textContent=(q.answer.correct?'✓ Resposta correta! +1 Merit Coin.':'A resposta correta é '+ 'ABCD'[q.answer.correct_choice]+'.')+(q.answer.skill?' Habilidade: '+q.answer.skill:'');
+    field.append(feedback);
+   }else field.append(submit,feedback);
+   root.append(field);
+  });
+  if(answered===3)root.append(block('p','Atividade concluída! Você acertou '+correct+' de 3 questões. Amanhã, à meia-noite (horário de Brasília), uma nova situação será liberada.','anti-complete'));
+  root.append(block('p','Se você ou alguém estiver sofrendo bullying, procure um adulto de confiança ou a equipe escolar. Você não precisa lidar com isso sozinho.','anti-support'));
+ }
+ root.append(block('p','Carregando a situação do dia…','notice'));
+ antiApi('open').then(data=>{if(data.snapshot&&player())accept(data.snapshot);render(data);}).catch(error=>{if(alive())root.replaceChildren(block('p',error.message,'notice'),button('Tentar novamente',openAntibullying,'primary'));});
+}
+
 function show(key) {
   window.pvAudio?.setScene(key==='school'?'escola':key==='arcade'?'fliperama':'vila');
   disposeArcade();
@@ -3046,6 +3148,7 @@ function show(key) {
   if (key === 'school') { refreshSchool(); return; }
   if (key === 'arcade') { openArcade(); return; }
   if (key === 'square') { openSquare(); return; }
+  if (key === 'antibullying') { openAntibullying(); return; }
   if (key === 'realtor') {
     if (state.rented) {
       content.append(block('p','A chave já está com você.'),button('Ir para Minha Casa',()=>visit('house',focusDestination),'primary'));
@@ -4464,7 +4567,8 @@ const TUTORIALS={
  shop:{title:'Loja · Merit Magazine',lead:'Transforme sua casa no lugar dos seus sonhos!',steps:()=>[['Escolha seus itens','Explore os cômodos e veja os preços dos móveis, eletrônicos e itens de lazer. Alguns itens têm opções de cor.'],['Planeje a compra','Confira seu saldo e reserve moedas para as contas da semana. Os móveis aparecem na sua casa após a compra.'],['Mantenha as contas em dia','Se houver contas vencidas, a Loja fica bloqueada até que você as pague.']]},
  house:{title:'Minha casa',lead:'Este é o seu espaço de conquistas!',steps:()=>[['Explore a casa','Use o joystick ou as setas para caminhar e ajuste o zoom para ver os detalhes.'],['Acompanhe suas conquistas','Compre itens na Loja para preencher a casa. No Resumo, veja o que já conquistou.'],['Receba visitas','No Mural, abra ou feche sua casa para visitas e escolha quais recados publicar. Mantenha as contas em dia para andar pela casa.']]},
  arcade:{title:'Fliperama',lead:'Faça uma pausa e divirta-se!',steps:()=>[['Escolha uma máquina','Escolha entre Cobrinha, Corrida Retrô, Galinha na Rua, Tênis, Pênaltis e Vôlei de Praia.'],['Planeje suas fichas','1 Merit Coin compra 4 fichas. Cada partida custa 1 ficha. É necessário ter uma casa alugada e contas em dia.']]},
- square:{title:'Praça Central',lead:'Celebre as conquistas dos moradores da Vila Mérit.',steps:()=>[['Veja o Top 5','O ranking soma os acertos de todas as disciplinas.'],['Interaja com os destaques','Deixe um comentário respeitoso por 2 MC ou visite uma casa aberta, se sua própria casa estiver alugada e as contas em dia.']]},
+ antibullying:{title:'Centro Antibullying',lead:'Aprenda a reconhecer e combater o bullying.',steps:()=>[['Leia a situação','Todos os dias uma situação diferente estará disponível.'],['Responda três questões','Cada questão só pode ser respondida uma vez por dia. Cada acerto vale 1 Merit Coin, sem gastar créditos da Escola.'],['Pratique o respeito','Acolha os colegas e procure adultos de confiança quando precisar de ajuda.']]},
+ square:{title:'Praça Central',lead:'Celebre as conquistas dos moradores da Vila Mérit.',steps:()=>[['Veja o Top 5','O ranking soma os acertos de todas as disciplinas e do Centro Antibullying.'],['Interaja com os destaques','Deixe um comentário respeitoso por 2 MC ou visite uma casa aberta, se sua própria casa estiver alugada e as contas em dia.']]},
  visits:{title:'Visitar casas',lead:'Conheça o que seus colegas estão construindo! Para visitar, alugue sua casa e mantenha as contas em dia.',steps:()=>[['Encontre um morador','Pesquise pelo apelido ou escolha uma casa aberta para visitas.'],['Explore a casa do colega','Conheça os itens e as conquistas do morador, sem alterar nada.'],['Deixe um recado respeitoso','O dono da casa decide se publica seu recado. Mensagens ofensivas não são permitidas e a administração também acompanha os murais.']]},
  avatar:{title:'Personalizar avatar',lead:'Dê ao personagem um estilo que combine com você!',steps:()=>[['Escolha a aparência','Personalize o personagem com as opções de cabelo, pele e roupa disponíveis.'],['Salve sua escolha','Continue explorando a vila com seu avatar. Alterar a aparência não apaga seu progresso.']]}
 };
@@ -4536,11 +4640,13 @@ const MENU_PLACES={
  shop:{title:'Loja',detail:'Móveis, eletrônicos e mais',pos:'82% 20%'},
  house:{title:'Minha casa',detail:'Seu espaço e suas conquistas',pos:'13% 52%'},
  square:{title:'Praça Central',detail:'Top 5 · murais e visitas',pos:'82% 57%'},
- arcade:{title:'Fliperama',detail:'6 jogos · 4 fichas / 1 MC',pos:'90% 29%'}
+ arcade:{title:'Fliperama',detail:'6 jogos · 4 fichas / 1 MC',pos:'90% 29%'},
+ antibullying:{title:'Centro Antibullying',detail:'3 questões diárias · respeito e empatia',pos:'60% 88%'}
 };
-for (const key of ['school','bank','shop','house','realtor','square','arcade']) {
+for (const key of ['school','bank','shop','house','realtor','square','arcade','antibullying']) {
   const place=locations[key];
   const pin = button(place.name,event=>visit(key,event.currentTarget),'pin');
+  if(key==='antibullying'){pin.classList.add('pv-anti-sign');pin.textContent='CENTRO ANTIBULLYING';pin.setAttribute('aria-label','Entrar no Centro Antibullying');}
   if(key==='arcade'){pin.classList.add('pv-arcade-sign');pin.setAttribute('aria-label','Entrar no Fliperama');}
   pin.style.left=place.pin[0]+'%';
   pin.style.top=place.pin[1]+'%';
