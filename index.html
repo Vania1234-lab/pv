@@ -2735,7 +2735,7 @@ async function arcadeCall(action,requestId=null){
   arcadeBusy=false;byId('close').disabled=false;
  }
 }
-modal.addEventListener('cancel',event=>{if(arcadeBusy||cafeController?.busy)event.preventDefault();});
+modal.addEventListener('cancel',event=>{if(arcadeBusy||cafeController?.busy||(modal.hasAttribute('data-room-back')&&byId('close').disabled))event.preventDefault();});
 function arcadeTicketLabel(tokens){return tokens+' '+(tokens===1?'ficha':'fichas');}
 function arcadeClose(){
  disposeArcade();if(modal.open)modal.close();
@@ -3188,10 +3188,16 @@ async function openMuseum(){
   museumController=window.pvMuseumV23.mount({root:content,modal,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session});
  }catch(error){session?.release();modal.classList.remove('cafe-expanded','museum-expanded');if(!modal.open)modal.showModal();content.replaceChildren(block('p','Não foi possível abrir o museu. Tente novamente.','notice'));}
 }
+function setRoomBackLabel(key) {
+  const interior = ['cafe','bank','museum'].includes(key);
+  modal.toggleAttribute('data-room-back',interior);
+  byId('close').textContent = interior ? '← Voltar à vila' : 'Voltar';
+}
 function show(key) {
   disposeCafe();
   disposeBank();
   disposeMuseum();
+  setRoomBackLabel(key);
   window.pvAudio?.setScene(key==='school'?'escola':key==='arcade'?'fliperama':key==='cafe'?'cafe':'vila');
   disposeArcade();
   refreshActiveShop = null;
@@ -4742,7 +4748,7 @@ async function exitGame(){
 }
 byId('switch').addEventListener('click',exitGame);
 byId('changeCharacter').addEventListener('click',()=>guideDestination('avatar',openCharacterPicker));
-byId('close').addEventListener('click',()=>modal.close());
+byId('close').addEventListener('click',()=>{if(!byId('close').disabled)modal.close();});
 guide.addEventListener('click',()=>{
   if (!canMove()) return;
   stopMovement();
@@ -4787,6 +4793,7 @@ modal.addEventListener('close',()=>{
   if (!modal.open) disposeCafe();
   if (!modal.open) disposeBank();
   if (!modal.open) disposeMuseum();
+  if (!modal.open) setRoomBackLabel(null);
   if (!modal.open) disposeArcade();
   if (!modal.open) disposeHouse();
   stopMovement();

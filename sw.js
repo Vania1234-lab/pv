@@ -3,7 +3,7 @@
 // login, saldo, questões, mural, painel administrativo ou chamada ao Supabase.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v23-banco-da-vila-v23-4-museu-20261229';
+const CACHE = PREFIX + 'v23-5-voltar-vila-20261229';
 const at = path => new URL(path, SCOPE).href;
 const STATIC = [
   'pv-museum-v23.js', 'pv-museum-v23.css', 'images/pv-museu-v23.png',
