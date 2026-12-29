@@ -1,4 +1,4 @@
-/* PV Game V23.1. Banco da Vila: interface isolada; operações financeiras delegadas ao jogo. */
+/* PV Game V23.2. Banco da Vila: interface isolada; operações financeiras delegadas ao jogo. */
 (() => {
 'use strict';
 const W=640,H=432,RENDER_SCALE=2.4;
@@ -100,59 +100,16 @@ function sceneArt(){
  g.fillStyle='#f9e5ae';g.font='bold 13px monospace';g.fillText('BANCO DA VILA',267,47);
  return c;
 }
-// Staff use exactly the same source sprite and proportions as the village NPCs.
+// Bank staff are ordinary village NPCs: the same atlas, palettes,
+ // proportions and motion renderer. No custom pixel art or face overlays.
 const staffSpecs=[
- {x:128,y:91,key:'girl',skin:'morena',hair:'castanho',texture:'liso',outfit:'original',manager:false},
- {x:320,y:91,key:'boy',skin:'media',hair:'castanho',texture:'liso',outfit:'original',manager:true},
- {x:510,y:91,key:'boy',skin:'escura',hair:'preto',texture:'crespo',outfit:'original',manager:false}
+ {x:100,y:163,key:'girl',skin:'morena',hair:'castanho',texture:'liso',outfit:'azul',manager:false},
+ {key:'boy',skin:'media',hair:'preto',texture:'liso',outfit:'verde',manager:true,points:[[289,166],[305,166],[305,181],[289,181]],speed:14},
+ {x:483,y:163,key:'boy',skin:'escura',hair:'preto',texture:'crespo',outfit:'roxo',manager:false}
 ];
-// Recolour the existing sprite's fabric, keeping its original outlines,
-// texture, lighting and facial features. Only the bank staff are affected.
-function dressStaff(sprite,manager){
- const g=sprite.getContext('2d'),im=g.getImageData(0,0,96,120),d=im.data;
- for(let i=0;i<d.length;i+=4){
-  if(d[i+3]<10)continue;
-  const x=(i/4)%96,y=Math.floor(i/4/96),r=d[i],gr=d[i+1],b=d[i+2];
-  const light=(r+gr+b)/3;
-  // Light neutral fabric of the existing shirt (not the skin or outline).
-  if(y>=57&&y<89&&r>83&&gr>83&&b>85&&Math.max(r,gr,b)-Math.min(r,gr,b)<66){
-   const k=Math.max(.45,Math.min(1.15,light/171));
-   const col=manager?[47,92,69]:[70,105,125];d[i]=col[0]*k;d[i+1]=col[1]*k;d[i+2]=col[2]*k;
-  }
-  // Replace the small school badge with the bank uniform fabric.
-  if(manager&&x>=52&&x<=59&&y>=67&&y<=77&&((r>gr+22&&r>b+19)||(b>r+19&&b>gr+10))){
-   const k=Math.max(.60,Math.min(1.10,light/145));d[i]=47*k;d[i+1]=92*k;d[i+2]=69*k;
-  }
-  // Grey hair for the manager, preserving the original locks and shading.
-  if(manager&&(y<34||(y<41&&Math.abs(x-48)>17))&&r>gr*1.10&&gr>b*1.04&&r>30&&r<150){
-   const k=Math.max(.35,Math.min(1.12,light/85));d[i]=126*k;d[i+1]=126*k;d[i+2]=117*k;
-  }
- }
- g.putImageData(im,0,0);
- if(manager){
-  // Small shirt collar and gold tie, placed within the existing torso.
-  g.fillStyle='#e5dfc5';g.fillRect(41,62,14,5);g.fillRect(45,67,6,5);
-  g.fillStyle='#ac7731';g.fillRect(46,66,4,3);g.fillRect(47,69,3,10);g.fillRect(46,77,5,3);
-  g.fillStyle='#e9bd63';g.fillRect(47,69,2,8);
-  // Fine, subdued glasses that frame the original eyes.
-  g.strokeStyle='#4a3d32';g.lineWidth=1.5;g.strokeRect(33,37,12,12);g.strokeRect(51,37,12,12);
-  g.fillStyle='#4a3d32';g.fillRect(45,41,6,2);
- }
-}
-function makeStaff(spec){const sprite=document.createElement('canvas');sprite.width=96;sprite.height=120;return {spec,x:spec.x,y:spec.y,employee:true,manager:spec.manager,sprite,pose:'',ready:false};}
-function prepareStaff(r,paintNpc){
- if(r.ready||!paintNpc)return r.ready;
- const pose=paintNpc(r.sprite,'down',0,false,r.pose,r.spec);if(!pose)return false;
- r.pose=pose;dressStaff(r.sprite,r.manager);r.ready=true;return true;
-}
-// Fallback only if the shared sprite atlas has not loaded yet.
-function drawEmployee(g,x,y,manager,t){
- const r=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x+a),Math.round(y+b),w,h);};
- const skin=manager?'#d8a679':'#a77350',hair=manager?'#75695e':'#322b27',jacket=manager?'#234d3a':'#415365';
- r(-8,-3,16,4,'#2e251b66');r(-7,-12,6,10,'#26342d');r(1,-12,6,10,'#26342d');r(-8,-3,7,3,'#282521');r(1,-3,7,3,'#282521');
- r(-9,-24,18,13,jacket);r(-11,-22,3,10,jacket);r(8,-22,3,10,jacket);r(-3,-24,6,10,'#f1e2bd');r(-1,-23,2,7,'#e3ba5e');
- r(-6,-34,12,10,skin);r(-7,-36,14,6,hair);r(-7,-31,2,5,hair);r(5,-31,2,5,hair);r(-4,-30,3,2,'#403929');r(1,-30,3,2,'#403929');if(manager)r(-1,-30,2,1,'#403929');r(-2,-26,4,1,'#875b44');
- const lift=manager&&t%5000<650?3:0;r(-11,-12-lift,3,4,skin);r(8,-12,3,4,skin);
+function makeStaff(spec,index){
+ const r=spec.manager?makePatrol(spec,index):{spec,x:spec.x,y:spec.y,dir:'down',pose:'',walking:0,blend:0,moving:false};
+ r.employee=true;r.manager=spec.manager;r.sprite=document.createElement('canvas');r.sprite.width=96;r.sprite.height=120;return r;
 }
 function npc(g,x,y,shirt,skin,hair,phase=0){
  const r=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x+a),Math.round(y+b),w,h);};
@@ -208,7 +165,8 @@ function mount(o){
  function playZoom(){return Math.min(maxZoom(),Math.max(coverZoom(),fitZoom()*1.28));}
  function changeZoom(next,screenX=null,screenY=null){const [w,h]=dimensions(),sx=screenX??w/2,sy=screenY??h/2;const worldX=camera.x+sx/w*camera.w,worldY=camera.y+sy/h*camera.h;overview=false;cameraFollow=false;zoom=Math.max(coverZoom(),Math.min(maxZoom(),next));resize();camera.x=worldX-sx/w*camera.w;camera.y=worldY-sy/h*camera.h;boundCamera();}
 
- function nearest(){const n=stations.map(s=>[s,Math.hypot(s.x-x,s.y-y)]).sort((a,b)=>a[1]-b[1])[0];return n&&n[1]<=43?n[0]:null;}
+ function stationDistance(s){const d=Math.hypot(s.x-x,s.y-y);return s.id==='manager'?Math.min(d,Math.hypot(manager.x-x,manager.y-y)):d;}
+ function nearest(){const n=stations.map(s=>[s,stationDistance(s)]).sort((a,b)=>a[1]-b[1])[0];return n&&n[1]<=43?n[0]:null;}
  function resize(){if(subview)return;const [w,h]=dimensions();if(!zoom)zoom=playZoom();zoom=overview?fitZoom():Math.max(coverZoom(),Math.min(maxZoom(),zoom));const logicalW=Math.max(1,Math.round(w/zoom)),logicalH=Math.max(1,Math.round(h/zoom));const rasterW=Math.round(logicalW*RENDER_SCALE),rasterH=Math.round(logicalH*RENDER_SCALE);if(canvas.width!==rasterW)canvas.width=rasterW;if(canvas.height!==rasterH)canvas.height=rasterH;camera.w=logicalW;camera.h=logicalH;if(cameraFollow)centerCamera();else boundCamera();zoomIn.disabled=zoom>=maxZoom()-.01;zoomOut.disabled=!overview&&zoom<=coverZoom()+.01;follow.setAttribute('aria-pressed',String(cameraFollow));}
 
  const ro=new ResizeObserver(()=>{if(!subview)resize();});ro.observe(stage);resize();
@@ -246,10 +204,19 @@ function mount(o){
    walkBlend+=(Math.min(1,moved/(Math.max(dt,.001)*SPEED))-walkBlend)*(1-Math.exp(-dt*18));
    if(cameraFollow)centerCamera(dt);
    for(const r of residents){if(r.seated)continue;updatePatrol(r,dt);r.blend+=((r.moving?1:0)-r.blend)*(1-Math.exp(-dt*15));}
+   // The manager patrols a short route by the desk and faces the student
+   // when approached. Other employees remain at their own service points.
+   for(const r of staff){
+    const distance=Math.hypot(x-r.x,y-r.y);
+    if(distance<=43){r.moving=false;if(distance>=2)r.dir=face(x-r.x,y-r.y,r.dir);}
+    else if(r.manager&&!matchMedia('(prefers-reduced-motion: reduce)').matches){updatePatrol(r,dt);}
+    else {r.moving=false;r.dir='down';}
+    r.blend+=((r.moving?1:0)-r.blend)*(1-Math.exp(-dt*15));
+   }
    ctx.imageSmoothingEnabled=false;ctx.fillStyle='#182e25';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(canvas.width/camera.w,canvas.height/camera.h);ctx.translate(-camera.x,-camera.y);ctx.drawImage(background||base,0,0,W,H);
 
    for(const s of stations){
-    const close=Math.hypot(s.x-x,s.y-y)<=43;
+    const close=stationDistance(s)<=43;
     ctx.fillStyle=close?'#f7d36d':'#f4e1af';ctx.fillRect(s.x-4,s.y-4,8,8);ctx.fillStyle='#386447';ctx.fillRect(s.x-1,s.y-1,3,3);
    }
    if(routeTarget){ctx.strokeStyle='#f9db8b';ctx.lineWidth=2;ctx.strokeRect(routeTarget[0]-5,routeTarget[1]-5,10,10);}
@@ -262,13 +229,7 @@ function mount(o){
    const bubbles=[];
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
    for(const {r,px,py} of actors){
-    if(r?.employee){
-     const lift=reduced?0:(.5-.5*Math.cos(t/660))*.26;
-     if(prepareStaff(r,paintNpc)){ctx.drawImage(r.sprite,px-13,py-32-lift,26,32);}
-     else drawEmployee(ctx,px,py,r.manager,t);
-     if(r.manager&&Math.hypot(x-320,y-183)<=43&&!reduced&&t%4600<1800)bubbles.push({x:px+11,y:py-34});
-     continue;
-    }
+    if(r?.manager&&Math.hypot(x-px,y-py)<=43&&!reduced&&t%4600<1800)bubbles.push({x:px+11,y:py-34});
     if(r?.seated){
      const {speaking,bob}=conversation(r,t/1000),lift=reduced?0:bob;
      if(paintNpc)r.pose=paintNpc(r.sprite,r.dir,0,false,r.pose,r.spec);
@@ -297,13 +258,13 @@ function mount(o){
       ctx.drawImage(sprite,0,top,half,120-top,px-13,py-32+top*scaleY-bob-Math.max(0,shift),half*scaleX,(120-top)*scaleY);
       ctx.drawImage(sprite,half,top,half,120-top,px,py-32+top*scaleY-bob-Math.max(0,-shift),half*scaleX,(120-top)*scaleY);
      }
-    }else npc(ctx,px,py-bob,'#688d99','#c68f65','#433327');
+    }else if(!r?.employee)npc(ctx,px,py-bob,'#688d99','#c68f65','#433327');
    }
 
    // Small alternating speech bubbles show quiet conversation (not real player chat).
    for(const b of bubbles){ctx.fillStyle='#382c21';ctx.fillRect(b.x-2,b.y-2,20,12);ctx.fillRect(b.x+2,b.y+10,4,3);ctx.fillStyle='#fff0c7';ctx.fillRect(b.x,b.y,16,8);ctx.fillRect(b.x+3,b.y+8,3,3);ctx.fillStyle='#6a5c42';for(let i=0;i<3;i++)ctx.fillRect(b.x+3+i*4,b.y+3,2,2);}
    for(const s of stations){
-    ctx.font='bold 11px monospace';ctx.textAlign='center';const w=s.name.length*6.7+16;const close=Math.hypot(s.x-x,s.y-y)<=43;
+    ctx.font='bold 11px monospace';ctx.textAlign='center';const w=s.name.length*6.7+16;const close=stationDistance(s)<=43;
     ctx.fillStyle='#26392d';ctx.fillRect(s.x-w/2,s.y+7,w,19);ctx.fillStyle=close?'#ffe18e':'#e8d8ab';ctx.fillText(s.name,s.x,s.y+20);
    }
    ctx.restore();
@@ -339,7 +300,7 @@ function mount(o){
  function renderTips(target){
   target.replaceChildren();
   const card=el('article',null,'bank-manager-card'),intro=el('div',null,'bank-manager-intro');
-  const portrait=el('canvas',null,'bank-manager-portrait');portrait.width=96;portrait.height=120;portrait.setAttribute('aria-label','Gerente do Banco');const g=portrait.getContext('2d');if(prepareStaff(manager,paintNpc))g.drawImage(manager.sprite,0,0);else{g.scale(2.4,2.4);drawEmployee(g,20,43,true,1000);}
+  const portrait=el('canvas',null,'bank-manager-portrait');portrait.width=96;portrait.height=120;portrait.setAttribute('aria-label','Gerente do Banco');if(paintNpc)paintNpc(portrait,'down',0,false,'',manager.spec);
   const desc=el('div');desc.append(el('h3','Gerente do Banco'),el('p','Vamos aprender a cuidar das Merit Coins?'));intro.append(portrait,desc);
   const tip=el('div',null,'bank-tip'),count=el('small','Dica '+(tipIndex+1)+' de '+tips.length);tip.append(count,el('h3',tips[tipIndex][0]),el('p',tips[tipIndex][1]));
   const nav=el('div',null,'bank-tip-nav');const prev=button('← Anterior',()=>{tipIndex--;renderTips(target);});prev.disabled=tipIndex===0;const next=button(tipIndex===tips.length-1?'Rever dicas':'Próxima dica →',()=>{tipIndex=(tipIndex+1)%tips.length;renderTips(target);},'cafe-main');nav.append(prev,next);
@@ -354,7 +315,7 @@ function mount(o){
  }
  frame=requestAnimationFrame(paint);
  if(initialStation==='bills'){x=515;y=183;openPanel('bills');}
- return {dispose(){if(!active)return;active=false;cancelAnimationFrame(frame);abort.abort();ro.disconnect();stop();if(closeButton)closeButton.disabled=false;modal.classList.remove('cafe-expanded','bank-expanded');fullscreenSession?.release();},get busy(){return busy;},get position(){return {x,y};},get npcPositions(){return residents.map(r=>({x:r.x,y:r.y,seated:r.seated===true}));}};
+ return {dispose(){if(!active)return;active=false;cancelAnimationFrame(frame);abort.abort();ro.disconnect();stop();if(closeButton)closeButton.disabled=false;modal.classList.remove('cafe-expanded','bank-expanded');fullscreenSession?.release();},get busy(){return busy;},get position(){return {x,y};},get npcPositions(){return residents.map(r=>({x:r.x,y:r.y,seated:r.seated===true}));},get staffPositions(){return staff.map(r=>({x:r.x,y:r.y,manager:r.manager,dir:r.dir,moving:r.moving}));}};
 }
 window.pvBankV23=Object.freeze({mount});
 })();
