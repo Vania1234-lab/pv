@@ -1,4 +1,4 @@
-/* PV Game V23. Banco da Vila: interface isolada; operações financeiras delegadas ao jogo. */
+/* PV Game V23.1. Banco da Vila: interface isolada; operações financeiras delegadas ao jogo. */
 (() => {
 'use strict';
 const W=640,H=432,RENDER_SCALE=2.4;
@@ -100,7 +100,52 @@ function sceneArt(){
  g.fillStyle='#f9e5ae';g.font='bold 13px monospace';g.fillText('BANCO DA VILA',267,47);
  return c;
 }
-// Adult bank employee: original small pixel sprite, independent of student avatars.
+// Staff use exactly the same source sprite and proportions as the village NPCs.
+const staffSpecs=[
+ {x:128,y:91,key:'girl',skin:'morena',hair:'castanho',texture:'liso',outfit:'original',manager:false},
+ {x:320,y:91,key:'boy',skin:'media',hair:'castanho',texture:'liso',outfit:'original',manager:true},
+ {x:510,y:91,key:'boy',skin:'escura',hair:'preto',texture:'crespo',outfit:'original',manager:false}
+];
+// Recolour the existing sprite's fabric, keeping its original outlines,
+// texture, lighting and facial features. Only the bank staff are affected.
+function dressStaff(sprite,manager){
+ const g=sprite.getContext('2d'),im=g.getImageData(0,0,96,120),d=im.data;
+ for(let i=0;i<d.length;i+=4){
+  if(d[i+3]<10)continue;
+  const x=(i/4)%96,y=Math.floor(i/4/96),r=d[i],gr=d[i+1],b=d[i+2];
+  const light=(r+gr+b)/3;
+  // Light neutral fabric of the existing shirt (not the skin or outline).
+  if(y>=57&&y<89&&r>83&&gr>83&&b>85&&Math.max(r,gr,b)-Math.min(r,gr,b)<66){
+   const k=Math.max(.45,Math.min(1.15,light/171));
+   const col=manager?[47,92,69]:[70,105,125];d[i]=col[0]*k;d[i+1]=col[1]*k;d[i+2]=col[2]*k;
+  }
+  // Replace the small school badge with the bank uniform fabric.
+  if(manager&&x>=52&&x<=59&&y>=67&&y<=77&&((r>gr+22&&r>b+19)||(b>r+19&&b>gr+10))){
+   const k=Math.max(.60,Math.min(1.10,light/145));d[i]=47*k;d[i+1]=92*k;d[i+2]=69*k;
+  }
+  // Grey hair for the manager, preserving the original locks and shading.
+  if(manager&&(y<34||(y<41&&Math.abs(x-48)>17))&&r>gr*1.10&&gr>b*1.04&&r>30&&r<150){
+   const k=Math.max(.35,Math.min(1.12,light/85));d[i]=126*k;d[i+1]=126*k;d[i+2]=117*k;
+  }
+ }
+ g.putImageData(im,0,0);
+ if(manager){
+  // Small shirt collar and gold tie, placed within the existing torso.
+  g.fillStyle='#e5dfc5';g.fillRect(41,62,14,5);g.fillRect(45,67,6,5);
+  g.fillStyle='#ac7731';g.fillRect(46,66,4,3);g.fillRect(47,69,3,10);g.fillRect(46,77,5,3);
+  g.fillStyle='#e9bd63';g.fillRect(47,69,2,8);
+  // Fine, subdued glasses that frame the original eyes.
+  g.strokeStyle='#4a3d32';g.lineWidth=1.5;g.strokeRect(33,37,12,12);g.strokeRect(51,37,12,12);
+  g.fillStyle='#4a3d32';g.fillRect(45,41,6,2);
+ }
+}
+function makeStaff(spec){const sprite=document.createElement('canvas');sprite.width=96;sprite.height=120;return {spec,x:spec.x,y:spec.y,employee:true,manager:spec.manager,sprite,pose:'',ready:false};}
+function prepareStaff(r,paintNpc){
+ if(r.ready||!paintNpc)return r.ready;
+ const pose=paintNpc(r.sprite,'down',0,false,r.pose,r.spec);if(!pose)return false;
+ r.pose=pose;dressStaff(r.sprite,r.manager);r.ready=true;return true;
+}
+// Fallback only if the shared sprite atlas has not loaded yet.
 function drawEmployee(g,x,y,manager,t){
  const r=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x+a),Math.round(y+b),w,h);};
  const skin=manager?'#d8a679':'#a77350',hair=manager?'#75695e':'#322b27',jacket=manager?'#234d3a':'#415365';
@@ -125,6 +170,7 @@ function mount(o){
  let background=null;
  if(typeof Image==='function'){const photo=new Image();photo.onload=()=>{if(active)background=photo;};photo.onerror=()=>{};photo.src='./images/pv-banco-v23.png';}
  const residents=[...seatedSpecs.map(makeSeated),...patrols.map(makePatrol)];
+ const staff=staffSpecs.map(makeStaff),manager=staff.find(r=>r.manager);
  for(const r of residents){r.sprite=document.createElement('canvas');r.sprite.width=96;r.sprite.height=120;}
 
  const shell=el('section',null,'cafe-shell'),stage=el('div',null,'cafe-stage'),canvas=el('canvas',null,'cafe-map');canvas.width=W;canvas.height=H;canvas.setAttribute('aria-label','Interior do Banco da Vila. Use o controle, setas ou botões de destino.');canvas.setAttribute('role','img');
@@ -212,11 +258,17 @@ function mount(o){
    // bobbing replace the old rounded motion and abrupt up/down bounce.
    const horizontal=d=>d==='left'||d==='right';
    pose=paintAvatar(avatar,dir,walkingTime,moving&&horizontal(dir),pose);
-   const actors=residents.map(r=>({r,px:r.x,py:r.y}));actors.push({r:{employee:true,manager:true},px:320,py:91},{r:{employee:true},px:128,py:91},{r:{employee:true},px:510,py:91},{r:null,px:x,py:y});actors.sort((a,b)=>a.py-b.py);
+   const actors=[...residents,...staff].map(r=>({r,px:r.x,py:r.y}));actors.push({r:null,px:x,py:y});actors.sort((a,b)=>a.py-b.py);
    const bubbles=[];
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
    for(const {r,px,py} of actors){
-    if(r?.employee){drawEmployee(ctx,px,py,r.manager,t);continue;}
+    if(r?.employee){
+     const lift=reduced?0:(.5-.5*Math.cos(t/660))*.26;
+     if(prepareStaff(r,paintNpc)){ctx.drawImage(r.sprite,px-13,py-32-lift,26,32);}
+     else drawEmployee(ctx,px,py,r.manager,t);
+     if(r.manager&&Math.hypot(x-320,y-183)<=43&&!reduced&&t%4600<1800)bubbles.push({x:px+11,y:py-34});
+     continue;
+    }
     if(r?.seated){
      const {speaking,bob}=conversation(r,t/1000),lift=reduced?0:bob;
      if(paintNpc)r.pose=paintNpc(r.sprite,r.dir,0,false,r.pose,r.spec);
@@ -287,7 +339,7 @@ function mount(o){
  function renderTips(target){
   target.replaceChildren();
   const card=el('article',null,'bank-manager-card'),intro=el('div',null,'bank-manager-intro');
-  const portrait=el('canvas',null,'bank-manager-portrait');portrait.width=40;portrait.height=48;portrait.setAttribute('aria-label','Gerente do Banco');drawEmployee(portrait.getContext('2d'),20,43,true,1000);
+  const portrait=el('canvas',null,'bank-manager-portrait');portrait.width=96;portrait.height=120;portrait.setAttribute('aria-label','Gerente do Banco');const g=portrait.getContext('2d');if(prepareStaff(manager,paintNpc))g.drawImage(manager.sprite,0,0);else{g.scale(2.4,2.4);drawEmployee(g,20,43,true,1000);}
   const desc=el('div');desc.append(el('h3','Gerente do Banco'),el('p','Vamos aprender a cuidar das Merit Coins?'));intro.append(portrait,desc);
   const tip=el('div',null,'bank-tip'),count=el('small','Dica '+(tipIndex+1)+' de '+tips.length);tip.append(count,el('h3',tips[tipIndex][0]),el('p',tips[tipIndex][1]));
   const nav=el('div',null,'bank-tip-nav');const prev=button('← Anterior',()=>{tipIndex--;renderTips(target);});prev.disabled=tipIndex===0;const next=button(tipIndex===tips.length-1?'Rever dicas':'Próxima dica →',()=>{tipIndex=(tipIndex+1)%tips.length;renderTips(target);},'cafe-main');nav.append(prev,next);
