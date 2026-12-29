@@ -899,6 +899,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 @media(max-height:500px){#termsForm{display:block;max-height:none}.terms-document{max-height:45dvh}.terms-confirm{gap:5px}.terms-head{padding:8px 12px}}
 </style>
 <link rel="stylesheet" href="./pv-cafe-v21.css">
+<link rel="stylesheet" href="./pv-bank-v23.css">
 </head>
 <body>
 <div id="pvLoadingScreen" class="pv-loading-screen" role="status" aria-live="polite">
@@ -1153,6 +1154,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </dialog>
 <script src="./pv-audio.js"></script>
 <script src="./pv-cafe-v21.js"></script>
+<script src="./pv-bank-v23.js"></script>
 <script src="./pv-school-v11.js"></script>
 <script id="pvIdleController">
 /* PV Game V11.3 — saída por inatividade no cliente.
@@ -3156,8 +3158,23 @@ async function openCafe(){
   cafeController=window.pvCafeV21.mount({root:content,modal,api:(action,input)=>api('play/cafe',{p_action:action,p_input:input}),onSnapshot:s=>{if(player())accept(s);},paintAvatar:paintStudentPose,paintNpc:paintStudentPose,exit:()=>modal.close(),nickname:avatarName.textContent,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session});
  }catch(error){session?.release();modal.classList.remove('cafe-expanded');if(!modal.open)modal.showModal();content.replaceChildren(block('p','Não foi possível abrir o café. Tente entrar novamente.','notice'));}
 }
+let bankController=null,bankOpenVersion=0;
+function disposeBank(){bankOpenVersion++;bankController?.dispose();bankController=null;}
+async function openBank(){
+ const version=++bankOpenVersion,initialStation=focusDestination===billAlert?'bills':null;
+ const legacy=()=>{modal.classList.remove('cafe-expanded','bank-expanded');if(!modal.open)modal.showModal();void renderBank();};
+ if(!window.pvBankV23||!window.pvCafeV21){legacy();return;}
+ const session=await window.pvCafeV21.prepareFullscreen?.();
+ if(version!==bankOpenVersion){session?.release();return;}
+ try{
+  modal.classList.add('cafe-expanded','bank-expanded');
+  if(!modal.open)modal.showModal();
+  bankController=window.pvBankV23.mount({root:content,modal,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session,renderAccount:renderBank,initialStation});
+ }catch(error){session?.release();legacy();}
+}
 function show(key) {
   disposeCafe();
+  disposeBank();
   window.pvAudio?.setScene(key==='school'?'escola':key==='arcade'?'fliperama':key==='cafe'?'cafe':'vila');
   disposeArcade();
   refreshActiveShop = null;
@@ -3165,6 +3182,7 @@ function show(key) {
   byId('dialogTitle').textContent = locations[key].name;
   content.replaceChildren();
   if (key === 'cafe') { void openCafe(); return; }
+  if (key === 'bank') { void openBank(); return; }
   if (!modal.open) modal.showModal();
   const state = player();
   if (key === 'school') { refreshSchool(); return; }
@@ -3205,7 +3223,6 @@ function show(key) {
     renderShop(state); return;
   }
   if (key === 'house') { renderHouse(state); return; }
-  if (key === 'bank') { renderBank(); return; }
   content.append(block('p',nextGoal(state)[1]),button('Continuar',()=>visit(nextGoal(state)[0],focusDestination),'primary'));
 }
 
@@ -3281,26 +3298,29 @@ function bankLedger(state){
  }
  return state.ledger.length?ledger:block('p','Suas recompensas, compras e pagamentos vão aparecer no extrato.','muted');
 }
-async function renderBank(){
+async function renderBank(target=content,view='all',onBusy=()=>{}){
  const section=block('section','','billing-panel');
  const history=block('section','','billing-panel');
  const balance=block('strong',houseNumber.format(player().coins)+' Merit Coins disponíveis','price');
- const loading=block('p','Carregando suas contas…','muted');
- section.append(block('h3','Contas da casa'),loading);
+ const loading=block('p',view==='ledger'?'Atualizando extrato…':'Carregando suas contas…','muted');
+ loading.setAttribute('role','status');
+ section.hidden=view==='ledger';history.hidden=view==='bills';
+ section.append(block('h3','Contas da casa'));
  history.append(block('h3','Extrato'),bankLedger(player()));
- content.replaceChildren(balance,section,history);
+ target.replaceChildren(balance,section,history,loading);
  try{
   const result=await api('play/house-bills',{p_action:'list',p_bill:null});
+  if(!modal.open||!content.contains(section))return;
   accept(result);
   publishBillAlert(result);
-  if(!modal.open||!content.contains(section))return;
-  displayBills(section,balance,history,result);
+  displayBills(section,balance,history,result,onBusy);
+  loading.remove();
  }catch(error){
   if(!content.contains(section))return;
-  showError(loading,error);section.append(button('Tentar novamente',renderBank,'primary'));
+  showError(loading,error);target.append(button('Tentar novamente',()=>renderBank(target,view,onBusy),'primary'));
  }
 }
-function displayBills(section,balance,history,result){
+function displayBills(section,balance,history,result,onBusy=()=>{}){
  const state=player(), bills=Array.isArray(result.bills)?result.bills:[];
  balance.textContent=houseNumber.format(state.coins)+' Merit Coins disponíveis';
  history.replaceChildren(block('h3','Extrato'),bankLedger(state));
@@ -3325,15 +3345,15 @@ function displayBills(section,balance,history,result){
   if(!bill.paid_at){
    const pay=button('Pagar',async()=>{
     if(!confirm('Pagar '+bill.label+' por '+bill.amount+' Merit Coins?'))return;
-    actions.forEach(b=>b.disabled=true);status.textContent='Pagando…';
+    onBusy(true);actions.forEach(b=>b.disabled=true);status.textContent='Pagando…';
     try{
      const data=await api('play/house-bills',{p_action:'pay',p_bill:bill.id});
      accept(data);
      publishBillAlert(data);
-     if(content.contains(section)&&modal.open)displayBills(section,balance,history,data);
+     if(content.contains(section)&&modal.open)displayBills(section,balance,history,data,onBusy);
     }catch(error){
      if(content.contains(section)){showError(status,error);actions.forEach(b=>b.disabled=Number(b.dataset.amount)>player().coins);}
-    }
+    }finally{onBusy(false);}
    },'primary');
    pay.dataset.amount=bill.amount;pay.disabled=bill.amount>state.coins;
    if(pay.disabled)pay.title='Saldo insuficiente';
@@ -4745,6 +4765,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 modal.addEventListener('close',()=>{
   if (!modal.open) disposeCafe();
+  if (!modal.open) disposeBank();
   if (!modal.open) disposeArcade();
   if (!modal.open) disposeHouse();
   stopMovement();
