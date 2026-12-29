@@ -850,7 +850,25 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
  #modal .pv-arcade-actions .pv-arcade-sport-action{min-height:44px}
 }
 </style>
-</head>
+<style id="pvTermsV19">
+#termsDialog{width:min(720px,calc(100% - 20px));max-height:calc(100dvh - 20px);padding:0;border:3px solid #b68a48;border-radius:10px;background:#fff3d6;color:#30271d;overflow:auto;box-shadow:0 8px 30px #000b}
+#termsDialog::backdrop{background:#071610de}
+#termsForm{display:grid;grid-template-rows:auto minmax(110px,1fr) auto;max-height:calc(100dvh - 28px)}
+.terms-head{display:block;margin:0;background:#20352d;color:#ffe4a5;padding:14px 18px}
+.terms-head h2{font-size:clamp(1.2rem,4vw,1.65rem);line-height:1.2}
+.terms-head p{font-size:.86rem;margin-top:5px}
+.terms-document{overflow:auto;min-height:0;padding:14px 18px;line-height:1.6}
+.terms-document section{margin-bottom:18px}.terms-document h3{font-size:1.08rem;color:#285437;margin-bottom:5px}.terms-document p{font-size:1rem}
+.terms-confirm{border-top:2px solid #bd995c;background:#f4e3b9;padding:12px 16px;display:grid;gap:8px}
+.terms-confirm label{display:flex;align-items:flex-start;gap:10px;font-size:1rem;line-height:1.3;cursor:pointer}
+.terms-confirm input{width:23px;height:23px;accent-color:#2f684c;flex:none;margin:1px 0}
+.terms-actions{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+.terms-actions button{min-height:54px;line-height:1.15;font-size:1rem}
+#termsStatus{color:#983b2c;font-weight:700}
+#termsStatus:empty{display:none}
+.terms-link{display:block;font-size:.95rem;text-align:center;padding:10px}
+@media(max-height:500px){#termsForm{display:block;max-height:none}.terms-document{max-height:45dvh}.terms-confirm{gap:5px}.terms-head{padding:8px 12px}}
+</style></head>
 <body>
 <div id="pvLoadingScreen" class="pv-loading-screen" role="status" aria-live="polite">
  <section class="pv-loading-panel" aria-label="Carregamento do PV Game">
@@ -930,6 +948,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <p class="muted">Novo na Vila? Experimente o PV Game gratuitamente por 10 dias.</p>
 <button id="openSignup" type="button" class="primary">Criar conta grátis</button>
 <button id="openRecovery" type="button">Esqueci minha senha</button>
+<a class="terms-link" href="./termos.html" target="_blank" rel="noopener">Termo de uso e convivência</a>
 </div>
 <p id="loginError" role="status"></p>
 </form>
@@ -946,6 +965,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <button type="submit" class="primary">Salvar e criar avatar</button>
 </form>
 <form id="signupForm" hidden>
+<p><a href="./termos.html" target="_blank" rel="noopener">Leia o termo de uso com seu responsável antes de criar a conta.</a></p>
 <label>Apelido no jogo<input name="nickname" pattern="[a-zA-Z0-9._\-]{3,24}" maxlength="24" autocapitalize="none" required></label>
 <small>De 3 a 24 caracteres. Use letras sem acento, números, ponto, hífen ou sublinhado.</small>
 <label>Ano <select name="grade"><option value="6">6º ano</option><option value="7">7º ano</option><option value="8">8º ano</option><option value="9">9º ano</option></select></label>
@@ -1049,6 +1069,18 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </section>
 <p class="notice" id="storageNotice" role="status"></p>
 </main>
+<dialog id="termsDialog" aria-labelledby="termsTitle">
+<form id="termsForm">
+<header class="terms-head"><h2 id="termsTitle">Termo de uso e convivência</h2><p id="termsVersion"></p></header>
+<div id="termsDocument" class="terms-document" tabindex="0" aria-label="Leia as regras do PV Game"></div>
+<div class="terms-confirm">
+<label><input id="termsRead" type="checkbox" required> Li e aceito as regras do PV Game.</label>
+<label><input id="termsGuardian" type="checkbox" required> Sou maior de idade ou li o termo com meu responsável, que autoriza meu uso do jogo.</label>
+<p id="termsStatus" role="status"></p>
+<div class="terms-actions"><button id="termsDecline" type="button">Não aceito / sair</button><button id="termsAccept" type="submit" class="primary" disabled>Aceitar e continuar</button></div>
+</div>
+</form>
+</dialog>
 <dialog id="menuModal" aria-labelledby="menuTitle">
 <header class="menu-head"><h2 id="menuTitle">Vila Mérit</h2><div class="hud-wallet" aria-label="Saldo em Merit Coins"><span class="hud-coin" aria-hidden="true">🪙</span><span id="coins" data-live-coins aria-live="polite"></span><span class="hud-unit">MC</span></div><div class="menu-head-actions"><button id="closeMenu" type="button">← Voltar ao mapa</button><button id="fullscreen" type="button">Tela cheia</button></div></header>
 <div class="menu-body">
@@ -1321,6 +1353,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       error.status=response.status;
       error.code=output?.error_code||output?.code;
       if(role==='student' && ['vila_visit_house_required','vila_visit_bills_overdue'].includes(output?.details)) error.code=output.details;
+      if(role==='student' && output?.details==='vila_terms_required')error.code=output.details;
       if(role==='student' && output?.details==='vila_commercial_expired'){error.code=output.details;window.dispatchEvent(new CustomEvent('vila-commercial-expired'));}
       if (role==='student' && ['vila_access_pending','vila_access_blocked'].includes(output?.details)) {
         error.code=output.details;
@@ -1372,12 +1405,17 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
   }
   async function studentAccount(character=null,initialize=false,appearance=null) {
     try {
+      const terms=await request('/rest/v1/rpc/vila_terms_v19',{data:{p_action:'status',p_input:{}},token:await token()});
+      if(terms?.accepted!==true){
+        if(typeof terms?.version!=='string'||!Array.isArray(terms?.document?.sections))throw new Error('Não foi possível consultar o termo de uso. Tente novamente.');
+        return {termsRequired:true,terms,initialize};
+      }
       return await request('/rest/v1/rpc/vila_student_profile',{
         data:{character_choice:character,start_profile:initialize,appearance_choice:appearance},token:await token()
       });
     } catch(error) {
       if(error.status===402 && error.code==='vila_commercial_expired')return {commercialExpired:true};
-      if(error.status===428) {
+      if(error.status===428 && error.code!=='vila_terms_required') {
         const status=await request('/rest/v1/rpc/vila_predefined_status',{data:{},token:await token()});
         if(status.pending)return {firstAccess:true,login:status.login};
       }
@@ -1440,6 +1478,11 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       save(session,true);
       try {return await (role==='admin'?rpc('admin/activate'):studentAccount(null,true));}
       catch(error){if(error.status!==409) save(null);throw error;}
+    }
+    if(path==='play/terms-accept' && role==='student'){
+      const accepted=await request('/rest/v1/rpc/vila_terms_v19',{data:{p_action:'accept',p_input:{version:payload.version,read:payload.read,guardian:payload.guardian}},token:await token()});
+      if(accepted?.accepted!==true)throw new Error('Não foi possível confirmar o aceite. Tente novamente.');
+      return studentAccount(null,!!payload.initialize);
     }
     if(path==='play/character' && role==='student') return studentAccount(payload.key,true,payload.appearance??null);
     if(path==='play/pix-real' && role==='student')return request('/functions/v1/vila-pix-real',{data:payload,token:await token()});
@@ -4809,7 +4852,35 @@ openingFullscreen.addEventListener('click',async()=>{
     message.hidden = false;
   }
 });
+const termsDialog=byId('termsDialog'),termsForm=byId('termsForm'),termsRead=byId('termsRead'),termsGuardian=byId('termsGuardian'),termsAccept=byId('termsAccept'),termsDecline=byId('termsDecline');
+let termsContext=null,termsBusy=false;
+function syncTermsButton(){termsAccept.disabled=termsBusy||!termsRead.checked||!termsGuardian.checked;termsDecline.disabled=termsBusy;}
+function openTermsAcceptance(data){
+ termsContext=data;termsForm.reset();byId('termsStatus').textContent='';
+ const doc=byId('termsDocument');doc.replaceChildren();
+ byId('termsVersion').textContent='Versão '+data.terms.version;
+ for(const part of data.terms.document.sections){
+  const section=block('section');section.append(block('h3',String(part.title)),block('p',String(part.text)));doc.append(section);
+ }
+ syncTermsButton();if(!termsDialog.open)termsDialog.showModal();doc.scrollTop=0;doc.focus();
+}
+termsForm.addEventListener('input',syncTermsButton);
+termsDialog.addEventListener('cancel',e=>e.preventDefault());
+termsForm.addEventListener('submit',async e=>{
+ e.preventDefault();if(!termsContext||termsBusy||!termsRead.checked||!termsGuardian.checked)return;
+ termsBusy=true;syncTermsButton();byId('termsStatus').textContent='Registrando aceite…';
+ try{
+  const result=await api('play/terms-accept',{version:termsContext.terms.version,read:true,guardian:true,initialize:termsContext.initialize});
+  termsContext=null;termsDialog.close();enterOnline(result);
+ }catch(error){showError(byId('termsStatus'),error);}
+ finally{termsBusy=false;syncTermsButton();}
+});
+termsDecline.addEventListener('click',async()=>{
+ if(termsBusy)return;termsBusy=true;syncTermsButton();
+ try{await api('logout');}catch{}finally{location.reload();}
+});
 function enterOnline(data) {
+  if(data.termsRequired){openTermsAcceptance(data);return;}
   if(data.commercialExpired){window.pvCommercial?.lock();return;}
   if(data.firstAccess){
     studentLogin.elements.username.value=data.login||studentLogin.elements.username.value;
