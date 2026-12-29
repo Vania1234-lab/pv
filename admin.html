@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./pv-cafe-v21.css">
 <title>Administração · Vila Mérit</title>
 <style>
 #questionForm{max-width:740px}
@@ -228,6 +229,7 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <button type="button" data-view="commercial" aria-controls="commercial" aria-pressed="false">Gestão comercial</button><button type="button" data-view="shop" aria-controls="shop" aria-pressed="false">Loja e contas</button>
 <button type="button" data-view="questions" aria-controls="questions" aria-pressed="false">Cadastrar questões</button>
 <button type="button" data-view="questionBank" aria-controls="questionBank" aria-pressed="false">Banco de questões</button>
+<button type="button" data-view="cafe" aria-controls="cafe" aria-pressed="false">Café da Vila</button>
 <button type="button" data-view="antibullying" aria-controls="antibullying" aria-pressed="false">Centro Antibullying</button>
 <button type="button" data-view="moderation" aria-controls="moderation" aria-pressed="false">Recados</button>
 <button type="button" data-view="history" aria-controls="history" aria-pressed="false">Extrato de ajustes</button>
@@ -423,6 +425,7 @@ Gabarito: C</pre>
 <p id="questionBankStatus" role="status"></p>
 <div id="questionBankList"></div>
 </section>
+<section id="cafe" class="panel" hidden><h2>Café da Vila</h2><p class="hint">Gerencie o cardápio, os enigmas diários, o jornal e o clube de leitura.</p><div id="cafeAdmin"></div></section>
 <section id="antibullying" class="panel" hidden>
 <h2>Centro Antibullying</h2>
 <p class="hint">Uma situação por dia, 3 questões com 4 alternativas. A rotação segue a ordem do banco e reinicia quando chega ao fim. Cada acerto vale 1 Merit Coin, sem usar os créditos da Escola. Situações publicadas ficam protegidas para preservar o histórico.</p>
@@ -605,6 +608,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
     if(path==='play' && role==='student') return studentAccount(null,false);
     if(path==='play/activity' && role==='student')
       return request('/rest/v1/rpc/vila_record_play_activity',{data:{},token:await token()});
+    if(path==='admin/cafe' && role==='admin') return request('/rest/v1/rpc/vila_cafe_v21',{data:payload,token:await token()});
     if(path==='admin/antibullying' && role==='admin') return request('/rest/v1/rpc/vila_antibullying_v20',{data:payload,token:await token()});
     if(path==='admin/square' && role==='admin') return request('/rest/v1/rpc/vila_square_v17',{data:payload,token:await token()});
     if ((path==='play/social' && role==='student') || (path==='admin/social' && role==='admin'))
@@ -1139,8 +1143,10 @@ for(const tab of document.querySelectorAll('[data-view]')) {
     if (tab.dataset.view==='questionBank') loadQuestionBank();
     if (tab.dataset.view==='moderation') loadModeration();
     if (tab.dataset.view==='antibullying') loadAntibullyingAdmin();
+    if (tab.dataset.view==='cafe') loadCafeAdmin();
   });
 }
+function loadCafeAdmin(){if(!window.pvCafeV21){$('cafeAdmin').textContent='Atualize esta página para carregar o módulo do café.';return;}window.pvCafeV21.mountAdmin($('cafeAdmin'),(action,input)=>api('admin/cafe',{p_action:action,p_input:input}));}
 let antiAdminCases=[],antiAdminId=null,antiAdminRequest=0,antiAdminBusy=false;
 function antiAdminApi(action,input={}){return api('admin/antibullying',{p_action:action,p_input:input});}
 function antiAdminFill(c=null,copy=false){
@@ -1190,6 +1196,7 @@ $('gameAccessFilter').addEventListener('change',renderStudents);
 $('category').addEventListener('change',renderProducts);
 $('cancelCredit').addEventListener('click',()=>creditDialog.close());
 $('refresh').addEventListener('click',async()=>{
+  if (!$('cafe').hidden) {loadCafeAdmin();return;}
   if (!$('antibullying').hidden) {await loadAntibullyingAdmin();return;}
   if (!$('moderation').hidden) {
     await loadModeration();
@@ -1619,5 +1626,5 @@ function connectQuestionImport() {
 if (typeof document !== 'undefined') connectQuestionImport();
 
 </script>
-<script src="./pv-commercial-admin.js?v=13.4"></script><script src="./pv-pix-test-admin.js"></script><script src="./pv-pix-real-admin.js"></script></body>
+<script src="./pv-commercial-admin.js?v=13.4"></script><script src="./pv-pix-test-admin.js"></script><script src="./pv-pix-real-admin.js"></script><script src="./pv-cafe-v21.js"></script></body>
 </html>

@@ -5,7 +5,7 @@
   const modal = document.getElementById('modal');
   if (!game || !modal || typeof Audio !== 'function') return;
   const storageKey = 'pv-game-audio-v1';
-  const tracks = {vila:'./audio/vila.mp3', escola:'./audio/escola.mp3', fliperama:'./audio/fliperama.mp3'};
+  const tracks = {vila:'./audio/vila.mp3', cafe:'./audio/vila.mp3', escola:'./audio/escola.mp3', fliperama:'./audio/fliperama.mp3'};
   let volume = 50, muted = false;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -44,15 +44,16 @@
   }
   function levels(fadeIn = false) {
     const v = muted ? 0 : volume / 100;
+    const musicLevel=scene==='cafe'?.40:.74;
     if (graph) {
       const now = graph.context.currentTime;
       const gain = graph.musicGain.gain;
       gain.cancelScheduledValues(now);
       gain.setValueAtTime(fadeIn ? 0 : gain.value, now);
-      gain.linearRampToValueAtTime(v * .74, now + (fadeIn ? .28 : .06));
+      gain.linearRampToValueAtTime(v * musicLevel, now + (fadeIn ? .28 : .06));
       graph.rewardGain.gain.setValueAtTime(v, now);
     } else {
-      music.volume = v * .74;
+      music.volume = v * musicLevel;
       reward.volume = v;
     }
   }

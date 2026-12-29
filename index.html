@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projeto de Vida — Piloto da Vila Mérit</title>
+<link rel="stylesheet" href="./pv-cafe-v21.css">
 <style id="pvLoadingStyles">
 .pv-loading-screen{position:fixed;inset:0;z-index:9999;isolation:isolate;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 42%,#37533a,#142b24 60%,#0b1917);color:#ffe9bc;font-family:ui-monospace,monospace}
 .pv-loading-panel{width:min(100%,390px);background:#24382f;border:3px solid #b89455;box-shadow:0 0 0 4px #17241e,0 8px 0 #0b1c17;padding:24px 20px;display:grid;gap:15px;text-align:center}
@@ -1150,6 +1151,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <div id="content"></div>
 </dialog>
 <script src="./pv-audio.js"></script>
+<script src="./pv-cafe-v21.js"></script>
 <script src="./pv-school-v11.js"></script>
 <script id="pvIdleController">
 /* PV Game V11.3 — saída por inatividade no cliente.
@@ -1527,6 +1529,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       return request('/rest/v1/rpc/vila_school_performance',{data:payload,token:await token()});
     if(path==='play/activity' && role==='student')
       return request('/rest/v1/rpc/vila_record_play_activity',{data:{},token:await token()});
+    if(path==='play/cafe' && role==='student') return request('/rest/v1/rpc/vila_cafe_v21',{data:payload,token:await token()});
     if(path==='play/antibullying' && role==='student') return request('/rest/v1/rpc/vila_antibullying_v20',{data:payload,token:await token()});
     if(path==='play/square' && role==='student') return request('/rest/v1/rpc/vila_square_v17',{data:payload,token:await token()});
     if ((path==='play/social' && role==='student') || (path==='admin/social' && role==='admin'))
@@ -1980,7 +1983,8 @@ const locations = {
   house:{name:'Minha Casa',pin:[23,58],door:[23,66]},
   square:{name:'Praça Central',pin:[74,58],door:[74,68]},
   arcade:{name:'Fliperama',pin:[90.17,28.96],door:[91.3,40.5]},
-  antibullying:{name:'Centro Antibullying',pin:[60.25,87.9],door:[61.8,95]}
+  antibullying:{name:'Centro Antibullying',pin:[60.25,87.9],door:[61.8,95]},
+  cafe:{name:'Café da Vila',pin:[13.1,79.2],door:[13.4,89.8]}
 };
 const spawn = [62,52];
 const sidewalks = [
@@ -2725,7 +2729,7 @@ async function arcadeCall(action,requestId=null){
   arcadeBusy=false;byId('close').disabled=false;
  }
 }
-modal.addEventListener('cancel',event=>{if(arcadeBusy)event.preventDefault();});
+modal.addEventListener('cancel',event=>{if(arcadeBusy||cafeController?.busy)event.preventDefault();});
 function arcadeTicketLabel(tokens){return tokens+' '+(tokens===1?'ficha':'fichas');}
 function arcadeClose(){
  disposeArcade();if(modal.open)modal.close();
@@ -3136,8 +3140,15 @@ function openAntibullying(){
  antiApi('open').then(data=>{if(data.snapshot&&player())accept(data.snapshot);render(data);}).catch(error=>{if(alive())root.replaceChildren(block('p',error.message,'notice'),button('Tentar novamente',openAntibullying,'primary'));});
 }
 
+let cafeController=null;
+function disposeCafe(){cafeController?.dispose();cafeController=null;}
+function openCafe(){
+ if(!window.pvCafeV21){content.append(block('p','Atualize o aplicativo para carregar o café.','notice'));return;}
+ cafeController=window.pvCafeV21.mount({root:content,modal,api:(action,input)=>api('play/cafe',{p_action:action,p_input:input}),onSnapshot:s=>{if(player())accept(s);},paintAvatar:paintStudentPose,exit:()=>modal.close(),nickname:avatarName.textContent,closeButton:byId('close')});
+}
 function show(key) {
-  window.pvAudio?.setScene(key==='school'?'escola':key==='arcade'?'fliperama':'vila');
+  disposeCafe();
+  window.pvAudio?.setScene(key==='school'?'escola':key==='arcade'?'fliperama':key==='cafe'?'cafe':'vila');
   disposeArcade();
   refreshActiveShop = null;
   disposeHouse();
@@ -3149,6 +3160,7 @@ function show(key) {
   if (key === 'arcade') { openArcade(); return; }
   if (key === 'square') { openSquare(); return; }
   if (key === 'antibullying') { openAntibullying(); return; }
+  if (key === 'cafe') { openCafe(); return; }
   if (key === 'realtor') {
     if (state.rented) {
       content.append(block('p','A chave já está com você.'),button('Ir para Minha Casa',()=>visit('house',focusDestination),'primary'));
@@ -4567,8 +4579,9 @@ const TUTORIALS={
  shop:{title:'Loja · Merit Magazine',lead:'Transforme sua casa no lugar dos seus sonhos!',steps:()=>[['Escolha seus itens','Explore os cômodos e veja os preços dos móveis, eletrônicos e itens de lazer. Alguns itens têm opções de cor.'],['Planeje a compra','Confira seu saldo e reserve moedas para as contas da semana. Os móveis aparecem na sua casa após a compra.'],['Mantenha as contas em dia','Se houver contas vencidas, a Loja fica bloqueada até que você as pague.']]},
  house:{title:'Minha casa',lead:'Este é o seu espaço de conquistas!',steps:()=>[['Explore a casa','Use o joystick ou as setas para caminhar e ajuste o zoom para ver os detalhes.'],['Acompanhe suas conquistas','Compre itens na Loja para preencher a casa. No Resumo, veja o que já conquistou.'],['Receba visitas','No Mural, abra ou feche sua casa para visitas e escolha quais recados publicar. Mantenha as contas em dia para andar pela casa.']]},
  arcade:{title:'Fliperama',lead:'Faça uma pausa e divirta-se!',steps:()=>[['Escolha uma máquina','Escolha entre Cobrinha, Corrida Retrô, Galinha na Rua, Tênis, Pênaltis e Vôlei de Praia.'],['Planeje suas fichas','1 Merit Coin compra 4 fichas. Cada partida custa 1 ficha. É necessário ter uma casa alugada e contas em dia.']]},
+ cafe:{title:'Café da Vila',lead:'Conheça o café por dentro!',steps:()=>[['Explore o ambiente','Use o joystick ou as setas para caminhar e interagir com os cinco espaços.'],['Café com conhecimento','Converse com Seu Antônio. Um enigma diário vale 1 Merit Coin por acerto. Visite o jornal e o clube de leitura.'],['Planeje seus gastos','Comprar um lanche custa Merit Coins. Os jogos de mesa são gratuitos e não concedem moedas.']]},
  antibullying:{title:'Centro Antibullying',lead:'Aprenda a reconhecer e combater o bullying.',steps:()=>[['Leia a situação','Todos os dias uma situação diferente estará disponível.'],['Responda três questões','Cada questão só pode ser respondida uma vez por dia. Cada acerto vale 1 Merit Coin, sem gastar créditos da Escola.'],['Pratique o respeito','Acolha os colegas e procure adultos de confiança quando precisar de ajuda.']]},
- square:{title:'Praça Central',lead:'Celebre as conquistas dos moradores da Vila Mérit.',steps:()=>[['Veja o Top 5','O ranking soma os acertos de todas as disciplinas e do Centro Antibullying.'],['Interaja com os destaques','Deixe um comentário respeitoso por 2 MC ou visite uma casa aberta, se sua própria casa estiver alugada e as contas em dia.']]},
+ square:{title:'Praça Central',lead:'Celebre as conquistas dos moradores da Vila Mérit.',steps:()=>[['Veja o Top 5','O ranking soma os acertos de todas as disciplinas, do Centro Antibullying e do enigma do Café.'],['Interaja com os destaques','Deixe um comentário respeitoso por 2 MC ou visite uma casa aberta, se sua própria casa estiver alugada e as contas em dia.']]},
  visits:{title:'Visitar casas',lead:'Conheça o que seus colegas estão construindo! Para visitar, alugue sua casa e mantenha as contas em dia.',steps:()=>[['Encontre um morador','Pesquise pelo apelido ou escolha uma casa aberta para visitas.'],['Explore a casa do colega','Conheça os itens e as conquistas do morador, sem alterar nada.'],['Deixe um recado respeitoso','O dono da casa decide se publica seu recado. Mensagens ofensivas não são permitidas e a administração também acompanha os murais.']]},
  avatar:{title:'Personalizar avatar',lead:'Dê ao personagem um estilo que combine com você!',steps:()=>[['Escolha a aparência','Personalize o personagem com as opções de cabelo, pele e roupa disponíveis.'],['Salve sua escolha','Continue explorando a vila com seu avatar. Alterar a aparência não apaga seu progresso.']]}
 };
@@ -4641,11 +4654,13 @@ const MENU_PLACES={
  house:{title:'Minha casa',detail:'Seu espaço e suas conquistas',pos:'13% 52%'},
  square:{title:'Praça Central',detail:'Top 5 · murais e visitas',pos:'82% 57%'},
  arcade:{title:'Fliperama',detail:'6 jogos · 4 fichas / 1 MC',pos:'90% 29%'},
- antibullying:{title:'Centro Antibullying',detail:'3 questões diárias · respeito e empatia',pos:'60% 88%'}
+ antibullying:{title:'Centro Antibullying',detail:'3 questões diárias · respeito e empatia',pos:'60% 88%'},
+ cafe:{title:'Café da Vila',detail:'Lazer, leitura e enigma diário',pos:'13% 79%'}
 };
-for (const key of ['school','bank','shop','house','realtor','square','arcade','antibullying']) {
+for (const key of ['school','bank','shop','house','realtor','square','arcade','antibullying','cafe']) {
   const place=locations[key];
   const pin = button(place.name,event=>visit(key,event.currentTarget),'pin');
+  if(key==='cafe'){pin.classList.add('pv-cafe-sign');pin.textContent='CAFÉ DA VILA';pin.setAttribute('aria-label','Entrar no Café da Vila');}
   if(key==='antibullying'){pin.classList.add('pv-anti-sign');pin.textContent='CENTRO ANTIBULLYING';pin.setAttribute('aria-label','Entrar no Centro Antibullying');}
   if(key==='arcade'){pin.classList.add('pv-arcade-sign');pin.setAttribute('aria-label','Entrar no Fliperama');}
   pin.style.left=place.pin[0]+'%';
@@ -4719,6 +4734,7 @@ document.addEventListener('fullscreenchange',()=>{
   coverFullscreen.setAttribute('aria-pressed',String(Boolean(document.fullscreenElement)));
 });
 modal.addEventListener('close',()=>{
+  if (!modal.open) disposeCafe();
   if (!modal.open) disposeArcade();
   if (!modal.open) disposeHouse();
   stopMovement();
