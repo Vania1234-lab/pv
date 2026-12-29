@@ -1,0 +1,14 @@
+/* Astronomy museum: scoped styles and overlays shared by day/night map. */
+#world .pin.pv-museum-sign{display:grid;place-items:center;transform:translate(-50%,-50%);width:154px;height:45px;min-height:0;padding:2px 5px;z-index:2;border:2px solid #c4ac77;border-radius:3px;background:#162f50;color:#fff0c6;font:bold 13px/1.1 monospace;white-space:normal;text-align:center;box-shadow:0 3px #0c1727}
+#world .pin.pv-museum-sign:hover,#world .pin.pv-museum-sign.near{background:#355979;border-color:#ffda84}
+#world .museum-emblem{position:absolute;left:48.65%;top:61.85%;transform:translate(-50%,-50%);width:45px;height:45px;display:grid;place-items:center;z-index:1;pointer-events:none;border:2px solid #f2cf85;border-radius:7px;color:#f5d18b;background:#1e3452;font-size:28px;line-height:1;box-shadow:0 2px #3d3023}
+#menuNav [data-place="museum"] .menu-tile-art{display:grid;place-items:center;background:#203b58;color:#fff4ca;border:2px solid #9babc1;font-size:23px}
+#menuNav [data-place="museum"] .menu-tile-art::before{content:none}
+#menuNav [data-place="museum"] .menu-tile-art::after{content:"🪐"}
+#modal.museum-expanded[open] .cafe-stage{background:#172c43;border-color:#737f98}
+#modal.museum-expanded[open] .cafe-panel{background:#f4ebd7;color:#243448;border-color:#a39373}
+#modal.museum-expanded[open] .cafe-panel h2,#modal.museum-expanded[open] .cafe-panel h3{color:#203d60}
+#modal.museum-expanded[open] .museum-intro{padding:13px;background:#dfebf2;border-left:4px solid #49739b;border-radius:6px;font-size:1.09rem;line-height:1.55}
+.museum-facts{display:grid;gap:11px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.museum-fact{display:grid;align-content:start;gap:8px;padding:13px;background:#fffaf0;border:1px solid #b7a788;border-radius:9px;line-height:1.55}
+.museum-curiosity{border:1px solid #ae9964;background:#fff2ca;padding:12px;border-radius:7px;line-height:1.5}
