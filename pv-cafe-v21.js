@@ -67,13 +67,26 @@ function advancePath(actor,path,distance){
  }
  return travelled;
 }
+// Six visitors sit at three tables; only two characters circulate.
 const patrols=[
- {key:'boy',skin:'clara',hair:'loiro',texture:'liso',outfit:'laranja',points:[[250,107],[248,174],[378,165],[344,122]],speed:36},
- {key:'girl',skin:'morena',hair:'preto',texture:'crespo',outfit:'roxo',points:[[113,329],[203,328],[202,177],[120,181],[206,315]],speed:42},
- {key:'boy',skin:'escura',hair:'preto',texture:'crespo',outfit:'azul',points:[[294,322],[340,355],[480,354],[477,216],[340,180]],speed:39},
- {key:'girl',skin:'media',hair:'castanho',texture:'liso',outfit:'verde',points:[[551,318],[475,318],[475,217],[536,217],[617,216],[617,318]],speed:34},
- {key:'boy',skin:'media',hair:'castanho',texture:'liso',outfit:'azul',points:[[173,358],[172,398],[320,398],[460,398],[480,324],[200,329]],speed:45}
+ {key:'boy',skin:'clara',hair:'loiro',texture:'liso',outfit:'laranja',points:[[250,107],[248,174],[378,165],[344,122]],speed:33},
+ {key:'boy',skin:'media',hair:'castanho',texture:'liso',outfit:'azul',points:[[173,358],[172,398],[320,398],[460,398],[480,324],[200,329]],speed:38}
 ];
+const seatedSpecs=[
+ {key:'girl',skin:'morena',hair:'preto',texture:'crespo',outfit:'roxo',x:106,y:212,dir:'down',table:0,side:0},
+ {key:'boy',skin:'escura',hair:'preto',texture:'crespo',outfit:'azul',x:106,y:302,dir:'up',table:0,side:1},
+ {key:'girl',skin:'media',hair:'castanho',texture:'liso',outfit:'verde',x:286,y:207,dir:'down',table:1,side:0},
+ {key:'boy',skin:'clara',hair:'castanho',texture:'liso',outfit:'laranja',x:286,y:299,dir:'up',table:1,side:1},
+ {key:'girl',skin:'escura',hair:'preto',texture:'crespo',outfit:'azul',x:410,y:244,dir:'down',table:2,side:0},
+ {key:'boy',skin:'morena',hair:'preto',texture:'liso',outfit:'verde',x:410,y:328,dir:'up',table:2,side:1}
+];
+function makeSeated(spec){return {spec,x:spec.x,y:spec.y,dir:spec.dir,pose:'',seated:true,moving:false,walking:0,blend:0};}
+function conversation(r,seconds){
+ const cycle=(seconds+r.spec.table*1.37)%6;
+ const speaking=(r.spec.side===0&&cycle<1.65)||(r.spec.side===1&&cycle>=3&&cycle<4.65);
+ const bob=speaking?Math.sin(seconds*8)*.32:(.5-.5*Math.cos(seconds*2.8))*.18;
+ return {speaking,bob};
+}
 function makePatrol(spec,index){
  const [x,y]=spec.points[0],legs=spec.points.map((pt,i)=>pathBetween(...pt,...spec.points[(i+1)%spec.points.length]));
  return {spec,x,y,dir:'down',pose:'',walking:0,blend:0,leg:0,wait:index*.13,path:legs[0].slice(),legs};
@@ -139,17 +152,45 @@ function npc(g,x,y,shirt,skin,hair,phase=0){
  r(-8,-3,17,4,'#46382d88');r(-6,-11,5,10,'#34433b');r(1,-11,5,10,'#34433b');r(-8,-2,6,3,'#2f2927');r(2,-2,6,3,'#2f2927');
  r(-9,-22,18,12,shirt);r(-10,-20,3,10,skin);r(7,-20,3,10,skin);r(-5,-32,11,10,skin);r(-7,-33,15,5,hair);r(-7,-29,3,7,hair);r(5,-29,3,4,hair);r(-3,-26,2,2,'#372a23');r(3,-26,2,2,'#372a23');r(-1,-23,3,1,'#7e413e');r(-4,-21,8,2,'#e4d4ac');
 }
+// Called directly from the entrance click, before the dialog enters the top layer.
+// In a standalone PWA or unsupported browser, CSS fills the available viewport.
+async function prepareFullscreen(){
+ const target=document.documentElement,current=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+ const installed=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||window.navigator?.standalone===true;
+ let owned=false,released=false;
+ const lease={get owned(){return owned;},release(){if(released)return;released=true;if(owned&&current()===target){const quit=document.exitFullscreen||document.webkitExitFullscreen;if(quit){try{Promise.resolve(quit.call(document)).catch(()=>{});}catch{}}}owned=false;}};
+ if(current()||installed||!target)return lease;
+ try{
+  if(typeof target.requestFullscreen==='function'&&document.fullscreenEnabled!==false){
+   // No await before the request: retain the actual click/tap/keyboard activation.
+   await Promise.resolve(target.requestFullscreen({navigationUI:'hide'}));
+   owned=current()===target;
+  }else if(typeof target.webkitRequestFullscreen==='function'&&document.webkitFullscreenEnabled!==false){
+   // Older WebKit may return void; wait for its event before putting the dialog above it.
+   await new Promise(resolve=>{
+    let timer,done=false;
+    const finish=()=>{if(done)return;done=true;clearTimeout(timer);document.removeEventListener?.('webkitfullscreenchange',finish);document.removeEventListener?.('webkitfullscreenerror',finish);resolve();};
+    document.addEventListener('webkitfullscreenchange',finish,{once:true});document.addEventListener('webkitfullscreenerror',finish,{once:true});
+    timer=setTimeout(finish,650);
+    try{const result=target.webkitRequestFullscreen();if(result&&typeof result.then==='function')result.then(finish,finish);else if(current())finish();}catch{finish();}
+   });
+   owned=current()===target;
+  }
+ }catch{/* CSS fallback still fills the available screen. */}
+ return lease;
+}
 function mount(o){
- const {root,modal,api,onSnapshot,paintAvatar,paintNpc,exit,nickname,closeButton,controls:sharedControls}=o;
+ const {root,modal,api,onSnapshot,paintAvatar,paintNpc,exit,nickname,closeButton,controls:sharedControls,fullscreenSession}=o;
  root.replaceChildren();modal.classList.add('cafe-expanded');
  let active=true,frame=0,last=0,walkingTime=0,dir='down',pose='',x=320,y=376,joy={pointerId:null,x:0,y:0,speed:0},joyId=null,busy=false,subview=null,data=null,loadSerial=0,gameGeneration=0,gameCleanup=()=>{},purchasedUntil=0;
  let vx=0,vy=0,walkBlend=0,routeSpeed=0;
- let route=[],routeTarget=null,ownsFullscreen=false,requestedFullscreen=false,cameraFollow=true,zoom=0,overview=false;
+ let route=[],routeTarget=null,cameraFollow=true,zoom=0,overview=false;
  const abort=new AbortController(),keys=new Set(),events={signal:abort.signal};
  const base=sceneArt(),avatar=document.createElement('canvas');avatar.width=96;avatar.height=120;
  let background=null;
  if(typeof Image==='function'){const photo=new Image();photo.onload=()=>{if(active)background=photo;};photo.onerror=()=>{};photo.src='./images/pv-cafe-v22.png';}
- const residents=patrols.map((spec,i)=>{const r=makePatrol(spec,i);r.sprite=document.createElement('canvas');r.sprite.width=96;r.sprite.height=120;return r;});
+ const residents=[...seatedSpecs.map(makeSeated),...patrols.map(makePatrol)];
+ for(const r of residents){r.sprite=document.createElement('canvas');r.sprite.width=96;r.sprite.height=120;}
 
  const shell=el('section',null,'cafe-shell'),stage=el('div',null,'cafe-stage'),canvas=el('canvas',null,'cafe-map');canvas.width=W;canvas.height=H;canvas.setAttribute('aria-label','Interior do Café da Vila. Use o controle, setas ou botões de destino.');canvas.setAttribute('role','img');
  const controls=el('div',null,'cafe-controls'),joystick=el('div',null,'joystick cafe-joystick');joystick.setAttribute('role','group');joystick.setAttribute('aria-label','Controle de movimento do café');
@@ -165,16 +206,10 @@ function mount(o){
  const zoomIn=button('+',()=>changeZoom(zoom*1.2));zoomIn.setAttribute('aria-label','Aumentar zoom');
  const follow=button('Seguir',()=>{cameraFollow=true;overview=false;zoom=playZoom();resize();});
  const overviewButton=button('Mapa',()=>{cameraFollow=false;overview=true;zoom=fitZoom();resize();camera.x=(W-camera.w)/2;camera.y=(H-camera.h)/2;});
- const full=button('⛶ Tela cheia',()=>toggleFullscreen(),'cafe-fullscreen');
- full.setAttribute('aria-pressed','false');
- const fullStatus=el('p','','cafe-fullscreen-status');fullStatus.setAttribute('role','status');fullStatus.hidden=true;
- const dialogHead=modal.querySelector?.('.dialog-head');
- if(dialogHead)dialogHead.append(full);else tools.append(full);
  tools.append(zoomOut,zoomIn,follow,overviewButton);
- 
  const shortcuts=el('div',null,'cafe-shortcuts');shortcuts.append(destinationToggle,destinations);
  const panel=el('section',null,'cafe-panel');panel.hidden=true;
- stage.append(canvas,controls,tools,shortcuts);shell.append(stage,panel,fullStatus);root.append(shell);
+ stage.append(canvas,controls,tools,shortcuts);shell.append(stage,panel);root.append(shell);
  const ctx=canvas.getContext('2d');let camera={x:0,y:0,w:W,h:H};
  const pointers=new Map();let pinchStart=null,dragged=false;
  const on=(node,event,fn,opt={})=>node.addEventListener(event,fn,{...opt,signal:abort.signal});
@@ -189,43 +224,12 @@ function mount(o){
  function maxZoom(){return Math.max(coverZoom()*2.4,1.7);}
  function playZoom(){return Math.min(maxZoom(),Math.max(coverZoom(),fitZoom()*1.28));}
  function changeZoom(next,screenX=null,screenY=null){const [w,h]=dimensions(),sx=screenX??w/2,sy=screenY??h/2;const worldX=camera.x+sx/w*camera.w,worldY=camera.y+sy/h*camera.h;overview=false;cameraFollow=false;zoom=Math.max(coverZoom(),Math.min(maxZoom(),next));resize();camera.x=worldX-sx/w*camera.w;camera.y=worldY-sy/h*camera.h;boundCamera();}
- const fullscreenTarget=document.documentElement;
- const nativeElement=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
- const nativeRequest=()=>fullscreenTarget?.requestFullscreen||fullscreenTarget?.webkitRequestFullscreen;
- const nativeExit=()=>document.exitFullscreen||document.webkitExitFullscreen;
- const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||window.navigator?.standalone===true;
- let fullStatusTimer=0;
- function syncFullscreen(){
-  const actual=!!nativeElement(),installed=standalone();
-  full.textContent=actual?'⤢ Sair da tela cheia':'⛶ Tela cheia';
-  full.setAttribute('aria-pressed',String(actual||installed));
-  full.title=actual?'Voltar ao modo de janela':'Expandir para toda a tela';
-  if(!actual&&!requestedFullscreen)ownsFullscreen=false;
-  if(!subview)resize();
- }
- function fullscreenNotice(msg){fullStatus.textContent=msg;fullStatus.hidden=false;clearTimeout(fullStatusTimer);fullStatusTimer=setTimeout(()=>{fullStatus.hidden=true;},5500);}
- function fallbackNotice(){fullscreenNotice(standalone()?'O PV Game já está usando toda a área disponível.':'O café já ocupa toda a área do navegador. Para ocultar as barras em celulares que não permitem tela cheia, abra o PV Game pelo ícone instalado na tela inicial.');}
- async function enterFullscreen(manual=false){
-  if(nativeElement()||requestedFullscreen)return;
-  const request=nativeRequest();
-  if(standalone()||!request||document.fullscreenEnabled===false&& !fullscreenTarget?.webkitRequestFullscreen){if(manual)fallbackNotice();return;}
-  requestedFullscreen=true;
-  try{await Promise.resolve(request.call(fullscreenTarget));ownsFullscreen=nativeElement()===fullscreenTarget;
-   if(!active&&ownsFullscreen){const quit=nativeExit();if(quit)await Promise.resolve(quit.call(document));ownsFullscreen=false;}
-   else if(manual&&!nativeElement())fallbackNotice();
-  }catch{if(manual)fallbackNotice();}finally{requestedFullscreen=false;if(active)syncFullscreen();}
- }
- async function toggleFullscreen(){
-  if(requestedFullscreen)return;
-  if(nativeElement()){try{const quit=nativeExit();if(quit)await Promise.resolve(quit.call(document));ownsFullscreen=false;}catch{fullscreenNotice('Não foi possível sair da tela cheia.');}syncFullscreen();}
-  else await enterFullscreen(true);
- }
 
  function nearest(){const n=stations.map(s=>[s,Math.hypot(s.x-x,s.y-y)]).sort((a,b)=>a[1]-b[1])[0];return n&&n[1]<=43?n[0]:null;}
  function resize(){if(subview)return;const [w,h]=dimensions();if(!zoom)zoom=playZoom();zoom=overview?fitZoom():Math.max(coverZoom(),Math.min(maxZoom(),zoom));const logicalW=Math.max(1,Math.round(w/zoom)),logicalH=Math.max(1,Math.round(h/zoom));const rasterW=Math.round(logicalW*RENDER_SCALE),rasterH=Math.round(logicalH*RENDER_SCALE);if(canvas.width!==rasterW)canvas.width=rasterW;if(canvas.height!==rasterH)canvas.height=rasterH;camera.w=logicalW;camera.h=logicalH;if(cameraFollow)centerCamera();else boundCamera();zoomIn.disabled=zoom>=maxZoom()-.01;zoomOut.disabled=!overview&&zoom<=coverZoom()+.01;follow.setAttribute('aria-pressed',String(cameraFollow));}
 
  const ro=new ResizeObserver(()=>{if(!subview)resize();});ro.observe(stage);resize();
- on(document,'fullscreenchange',syncFullscreen);on(document,'webkitfullscreenchange',syncFullscreen);on(window,'resize',syncFullscreen);syncFullscreen();
+ on(document,'fullscreenchange',resize);on(document,'webkitfullscreenchange',resize);on(window,'resize',resize);
  function moveVector(){if(joy.speed>0){const n=Math.hypot(joy.x,joy.y);if(n)return [joy.x/n*joy.speed,joy.y/n*joy.speed];}let a=0,b=0;if(keys.has('arrowleft')||keys.has('a'))a--;if(keys.has('arrowright')||keys.has('d'))a++;if(keys.has('arrowup')||keys.has('w'))b--;if(keys.has('arrowdown')||keys.has('s'))b++;const n=Math.hypot(a,b);return n>1?[a/n,b/n]:[a,b];}
  // Tap-walking shares the obstacle map used by the NPCs.
  function walkRouteTo(tx,ty){
@@ -258,7 +262,7 @@ function mount(o){
    const moved=Math.hypot(x-ox,y-oy),moving=moved>.012;walkingTime+=moved/SPEED;
    walkBlend+=(Math.min(1,moved/(Math.max(dt,.001)*SPEED))-walkBlend)*(1-Math.exp(-dt*18));
    if(cameraFollow)centerCamera(dt);
-   for(const r of residents){updatePatrol(r,dt);r.blend+=((r.moving?1:0)-r.blend)*(1-Math.exp(-dt*15));}
+   for(const r of residents){if(r.seated)continue;updatePatrol(r,dt);r.blend+=((r.moving?1:0)-r.blend)*(1-Math.exp(-dt*15));}
    ctx.imageSmoothingEnabled=false;ctx.fillStyle='#182e25';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(canvas.width/camera.w,canvas.height/camera.h);ctx.translate(-camera.x,-camera.y);ctx.drawImage(background||base,0,0,W,H);
 
    // steam on the counter / tables
@@ -271,7 +275,23 @@ function mount(o){
    const horizontal=d=>d==='left'||d==='right';
    pose=paintAvatar(avatar,dir,walkingTime,moving&&horizontal(dir),pose);
    const actors=residents.map(r=>({r,px:r.x,py:r.y}));actors.push({r:null,px:x,py:y});actors.sort((a,b)=>a.py-b.py);
+   const bubbles=[];
+   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
    for(const {r,px,py} of actors){
+    if(r?.seated){
+     const {speaking,bob}=conversation(r,t/1000),lift=reduced?0:bob;
+     if(paintNpc)r.pose=paintNpc(r.sprite,r.dir,0,false,r.pose,r.spec);
+     // A seated upper body sits on the existing painted chair, not on the tabletop.
+     ctx.fillStyle='#38281b66';ctx.fillRect(px-9,py-3,18,5);
+     if(paintNpc&&r.pose)ctx.drawImage(r.sprite,0,0,96,91,px-13,py-26-lift,26,25);
+     else{
+      ctx.fillStyle='#3f302b';ctx.fillRect(px-7,py-25,14,13);
+      ctx.fillStyle='#bd926e';ctx.fillRect(px-5,py-22,10,9);
+      ctx.fillStyle=['#78598e','#426c86','#577a52'][r.spec.table];ctx.fillRect(px-9,py-13,18,13);
+     }
+     if(speaking){bubbles.push({x:px+(r.spec.side===0?13:-13),y:py-32-lift});}
+     continue;
+    }
     const d=r?r.dir:dir,time=r?r.walking:walkingTime,blend=r?r.blend:walkBlend;
     const phase=time*9*Math.PI/2,bob=(.5-.5*Math.cos(phase*2))*.85*blend;
     ctx.fillStyle='#30251b88';ctx.fillRect(px-9,py-3,18,5);
@@ -289,6 +309,8 @@ function mount(o){
     }else npc(ctx,px,py-bob,'#688d99','#c68f65','#433327');
    }
 
+   // Small alternating speech bubbles show quiet conversation (not real player chat).
+   for(const b of bubbles){ctx.fillStyle='#382c21';ctx.fillRect(b.x-2,b.y-2,20,12);ctx.fillRect(b.x+2,b.y+10,4,3);ctx.fillStyle='#fff0c7';ctx.fillRect(b.x,b.y,16,8);ctx.fillRect(b.x+3,b.y+8,3,3);ctx.fillStyle='#6a5c42';for(let i=0;i<3;i++)ctx.fillRect(b.x+3+i*4,b.y+3,2,2);}
    if(purchasedUntil>t){ctx.fillStyle='#edcf8e';ctx.fillRect(Math.round(x)+10,Math.round(y)-25,8,8);ctx.fillStyle='#62402a';ctx.fillRect(Math.round(x)+11,Math.round(y)-24,6,2);}
    ctx.restore();
    const n=nearest();const name=n?n.name:'Explore o café';if(nearText.textContent!==name)nearText.textContent=name;interaction.disabled=!n||busy;interaction.textContent=n?'Interagir · '+n.name:'Aproxime-se de um local';
@@ -372,8 +394,8 @@ function mount(o){
    for(let i=0;i<64;i++){const dark=(Math.floor(i/8)+i%8)%2===1,b=button('',()=>{if(end||turn!==1||!dark)return;const m=moves.find(m=>m.from===selected&&m.to===i);if(m){finishMove(m);return;}if(chain===null&&moves.some(m=>m.from===i)){selected=i;render();}},'cafe-square '+(dark?'dark':'light'));b.setAttribute('aria-label','Casa '+(i+1)+(board[i]?' peça '+(board[i]>0?'clara':'escura'):' livre'));if(board[i]){const p=el('span',Math.abs(board[i])===2?'♛':'','cafe-piece '+(board[i]>0?'human':'cpu'));b.append(p);}if(i===selected)b.classList.add('selected');if(moves.some(m=>m.from===selected&&m.to===i))b.classList.add('target');b.disabled=!dark||turn!==1||end;grid.append(b);}}
   gameCleanup=()=>clearTimeout(timer);panel.append(grid,button('Nova partida',start));start();
  }
- frame=requestAnimationFrame(paint);void enterFullscreen();
- return {dispose(){if(!active)return;active=false;stop();gameCleanup();cancelAnimationFrame(frame);abort.abort();ro.disconnect();clearTimeout(fullStatusTimer);if(ownsFullscreen&&nativeElement()===fullscreenTarget){const quit=nativeExit();if(quit){try{Promise.resolve(quit.call(document)).catch(()=>{});}catch{}}ownsFullscreen=false;}full.remove?.();modal.classList.remove('cafe-expanded');if(closeButton)closeButton.disabled=false;},get busy(){return busy;},get position(){return [x,y];},get npcPositions(){return residents.map(r=>({x:r.x,y:r.y,dir:r.dir,moving:!!r.moving}));}};
+ frame=requestAnimationFrame(paint);
+ return {dispose(){if(!active)return;active=false;stop();gameCleanup();cancelAnimationFrame(frame);abort.abort();ro.disconnect();fullscreenSession?.release();modal.classList.remove('cafe-expanded');if(closeButton)closeButton.disabled=false;},get busy(){return busy;},get position(){return [x,y];},get npcPositions(){return residents.map(r=>({x:r.x,y:r.y,dir:r.dir,moving:!!r.moving,seated:!!r.seated}));}};
 }
 function initialDraughts(){return Array.from({length:64},(_,i)=>{const y=Math.floor(i/8),x=i%8;return (x+y)%2?(y<3?-1:y>4?1:0):0;});}
 function draughtMoves(board,i){const p=board[i];if(!p)return [];const x=i%8,y=Math.floor(i/8),side=Math.sign(p),out=[];for(const dy of [-1,1])for(const dx of [-1,1]){const xx=x+dx,yy=y+dy;if(xx<0||xx>7||yy<0||yy>7)continue;const j=yy*8+xx;if(!board[j]&&(Math.abs(p)===2||dy===-side))out.push({from:i,to:j,captured:null});else if(board[j]&&Math.sign(board[j])!==side){const a=x+dx*2,b=y+dy*2;if(a>=0&&a<=7&&b>=0&&b<=7&&!board[b*8+a])out.push({from:i,to:b*8+a,captured:j});}}return out;}
@@ -402,5 +424,5 @@ function mountAdmin(root,api){
  async function load(){const n=++seq;status('Carregando banco do café…');try{const r=await api('admin_list',{});if(n!==seq)return;model=r;renderProducts();renderLists();status('Cardápio, enigmas e textos carregados.');}catch(e){if(n===seq)status(e.message||'Não foi possível carregar.');}}
  adminState.set(root,{load});load();
 }
-window.pvCafeV21=Object.freeze({mount,mountAdmin,initialDraughts,draughtMoves});
+window.pvCafeV21=Object.freeze({prepareFullscreen,mount,mountAdmin,initialDraughts,draughtMoves});
 })();

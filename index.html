@@ -3141,11 +3141,20 @@ function openAntibullying(){
  antiApi('open').then(data=>{if(data.snapshot&&player())accept(data.snapshot);render(data);}).catch(error=>{if(alive())root.replaceChildren(block('p',error.message,'notice'),button('Tentar novamente',openAntibullying,'primary'));});
 }
 
-let cafeController=null;
-function disposeCafe(){cafeController?.dispose();cafeController=null;}
-function openCafe(){
- if(!window.pvCafeV21){content.append(block('p','Atualize o aplicativo para carregar o café.','notice'));return;}
- cafeController=window.pvCafeV21.mount({root:content,modal,api:(action,input)=>api('play/cafe',{p_action:action,p_input:input}),onSnapshot:s=>{if(player())accept(s);},paintAvatar:paintStudentPose,paintNpc:paintStudentPose,exit:()=>modal.close(),nickname:avatarName.textContent,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick}});
+let cafeController=null,cafeOpenVersion=0;
+function disposeCafe(){cafeOpenVersion++;cafeController?.dispose();cafeController=null;}
+async function openCafe(){
+ const version=++cafeOpenVersion;
+ if(!window.pvCafeV21){if(!modal.open)modal.showModal();content.append(block('p','Atualize o aplicativo para carregar o café.','notice'));return;}
+ // Request fullscreen synchronously from the entrance gesture, before
+ // showing the dialog, so the dialog is placed above the fullscreen root.
+ const session=await window.pvCafeV21.prepareFullscreen?.();
+ if(version!==cafeOpenVersion){session?.release();return;}
+ try{
+  modal.classList.add('cafe-expanded');
+  if(!modal.open)modal.showModal();
+  cafeController=window.pvCafeV21.mount({root:content,modal,api:(action,input)=>api('play/cafe',{p_action:action,p_input:input}),onSnapshot:s=>{if(player())accept(s);},paintAvatar:paintStudentPose,paintNpc:paintStudentPose,exit:()=>modal.close(),nickname:avatarName.textContent,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session});
+ }catch(error){session?.release();modal.classList.remove('cafe-expanded');if(!modal.open)modal.showModal();content.replaceChildren(block('p','Não foi possível abrir o café. Tente entrar novamente.','notice'));}
 }
 function show(key) {
   disposeCafe();
@@ -3155,13 +3164,13 @@ function show(key) {
   disposeHouse();
   byId('dialogTitle').textContent = locations[key].name;
   content.replaceChildren();
+  if (key === 'cafe') { void openCafe(); return; }
   if (!modal.open) modal.showModal();
   const state = player();
   if (key === 'school') { refreshSchool(); return; }
   if (key === 'arcade') { openArcade(); return; }
   if (key === 'square') { openSquare(); return; }
   if (key === 'antibullying') { openAntibullying(); return; }
-  if (key === 'cafe') { openCafe(); return; }
   if (key === 'realtor') {
     if (state.rented) {
       content.append(block('p','A chave já está com você.'),button('Ir para Minha Casa',()=>visit('house',focusDestination),'primary'));

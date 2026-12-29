@@ -3,7 +3,7 @@
 // login, saldo, questões, mural, painel administrativo ou chamada ao Supabase.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v22-cafe-tela-inteira-v22-2-20261229';
+const CACHE = PREFIX + 'v22-cafe-tela-inteira-v22-3-20261229';
 const at = path => new URL(path, SCOPE).href;
 const STATIC = [
   'pv-cafe-v21.js', 'pv-cafe-v21.css', 'images/pv-cafe-v22.png', 'offline.html', 'termos.html', 'manifest.webmanifest', 'pv-install.js', 'pv-audio.js', 'pv-audio.css', 'pv-school-v11.js', 'pv-school-v11.css', 'pv-commercial.css', 'pv-commercial.js', 'pv-pix-real.js', 'pv-commercial.css?v=14.3', 'pv-commercial.js?v=14.3', 'pv-pix-real.js?v=14.3', 'images/pv-comercial.png',

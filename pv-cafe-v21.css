@@ -198,3 +198,16 @@
  #modal.cafe-expanded[open] .cafe-camera-tools button,#modal.cafe-expanded[open] .cafe-dest-toggle{min-height:48px}
  #modal.cafe-expanded[open] .cafe-destinations{max-height:calc(100dvh - 115px);overflow:auto}
 }
+
+/* V22.3: entry is automatically fullscreen. No separate fullscreen button. */
+#modal.cafe-expanded[open] .dialog-head{
+ grid-template-columns:minmax(0,1fr) auto auto;
+}
+#modal.cafe-expanded[open] .dialog-head #dialogTitle{grid-column:1;grid-row:1}
+#modal.cafe-expanded[open] .dialog-head .hud-wallet{grid-column:2;grid-row:1;justify-self:center}
+#modal.cafe-expanded[open] .dialog-head #close{grid-column:3;grid-row:1;justify-self:end}
+@media(max-width:360px){
+ #modal.cafe-expanded[open] .dialog-head{grid-template-columns:minmax(0,1fr) auto}
+ #modal.cafe-expanded[open] .dialog-head #close{grid-column:2;grid-row:1}
+ #modal.cafe-expanded[open] .dialog-head .hud-wallet{grid-column:1/-1;grid-row:2;justify-self:start}
+}
