@@ -43,6 +43,6 @@
  $('pvCommercialExit').addEventListener('click',async()=>{try{await window.meritAPI('logout',{});}catch{}location.reload();});
  window.addEventListener('vila-commercial-expired',lock);
  window.pvCommercial=Object.freeze({start(){active=true;void refresh();},lock});
- setInterval(()=>{if(active||locked)void refresh();},30000);
+ setTimeout(()=>setInterval(()=>{if(!document.hidden&&(active||locked))void refresh();},30000),Math.random()*5000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(active||locked))void refresh();});
 })();
