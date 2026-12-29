@@ -188,7 +188,7 @@ function mount(o){
  const abort=new AbortController(),keys=new Set(),events={signal:abort.signal};
  const base=sceneArt(),avatar=document.createElement('canvas');avatar.width=96;avatar.height=120;
  let background=null;
- if(typeof Image==='function'){const photo=new Image();photo.onload=()=>{if(active)background=photo;};photo.onerror=()=>{};photo.src='./images/pv-cafe-v22.png';}
+ if(typeof Image==='function'){const photo=new Image();photo.onload=()=>{if(active)background=photo;};photo.onerror=()=>{};photo.src='./images/v24/pv-cafe-v22-5c4881d92109.webp';}
  const residents=[...seatedSpecs.map(makeSeated),...patrols.map(makePatrol)];
  for(const r of residents){r.sprite=document.createElement('canvas');r.sprite.width=96;r.sprite.height=120;}
 
