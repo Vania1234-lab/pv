@@ -105,11 +105,16 @@ function mount(o){
  const zoomIn=button('+',()=>changeZoom(zoom*1.2));zoomIn.setAttribute('aria-label','Aumentar zoom');
  const follow=button('Seguir',()=>{cameraFollow=true;overview=false;zoom=playZoom();resize();});
  const overviewButton=button('Mapa',()=>{cameraFollow=false;overview=true;zoom=fitZoom();resize();camera.x=(W-camera.w)/2;camera.y=(H-camera.h)/2;});
- const full=button('⛶',()=>toggleFullscreen());full.setAttribute('aria-label','Alternar tela cheia');
- tools.append(zoomOut,zoomIn,follow,overviewButton,full);
+ const full=button('⛶ Tela cheia',()=>toggleFullscreen(),'cafe-fullscreen');
+ full.setAttribute('aria-pressed','false');
+ const fullStatus=el('p','','cafe-fullscreen-status');fullStatus.setAttribute('role','status');fullStatus.hidden=true;
+ const dialogHead=modal.querySelector?.('.dialog-head');
+ if(dialogHead)dialogHead.append(full);else tools.append(full);
+ tools.append(zoomOut,zoomIn,follow,overviewButton);
+ 
  const shortcuts=el('div',null,'cafe-shortcuts');shortcuts.append(destinationToggle,destinations);
  const panel=el('section',null,'cafe-panel');panel.hidden=true;
- stage.append(canvas,controls,tools,shortcuts);shell.append(stage,panel);root.append(shell);
+ stage.append(canvas,controls,tools,shortcuts);shell.append(stage,panel,fullStatus);root.append(shell);
  const ctx=canvas.getContext('2d');let camera={x:0,y:0,w:W,h:H};
  const pointers=new Map();let pinchStart=null,dragged=false;
  const on=(node,event,fn,opt={})=>node.addEventListener(event,fn,{...opt,signal:abort.signal});
@@ -124,13 +129,43 @@ function mount(o){
  function maxZoom(){return Math.max(coverZoom()*2.4,1.7);}
  function playZoom(){return Math.min(maxZoom(),Math.max(coverZoom(),fitZoom()*1.28));}
  function changeZoom(next,screenX=null,screenY=null){const [w,h]=dimensions(),sx=screenX??w/2,sy=screenY??h/2;const worldX=camera.x+sx/w*camera.w,worldY=camera.y+sy/h*camera.h;overview=false;cameraFollow=false;zoom=Math.max(coverZoom(),Math.min(maxZoom(),next));resize();camera.x=worldX-sx/w*camera.w;camera.y=worldY-sy/h*camera.h;boundCamera();}
- async function enterFullscreen(){if(!document.fullscreenEnabled||document.fullscreenElement||!document.documentElement?.requestFullscreen||requestedFullscreen)return;requestedFullscreen=true;try{await document.documentElement.requestFullscreen();ownsFullscreen=true;if(!active&&document.fullscreenElement){await document.exitFullscreen().catch(()=>{});ownsFullscreen=false;}}catch{}finally{requestedFullscreen=false;}}
- function toggleFullscreen(){if(document.fullscreenElement){if(ownsFullscreen){document.exitFullscreen().catch(()=>{});ownsFullscreen=false;}else {document.exitFullscreen().catch(()=>{});}}else void enterFullscreen();}
+ const fullscreenTarget=document.documentElement;
+ const nativeElement=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+ const nativeRequest=()=>fullscreenTarget?.requestFullscreen||fullscreenTarget?.webkitRequestFullscreen;
+ const nativeExit=()=>document.exitFullscreen||document.webkitExitFullscreen;
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||window.navigator?.standalone===true;
+ let fullStatusTimer=0;
+ function syncFullscreen(){
+  const actual=!!nativeElement(),installed=standalone();
+  full.textContent=actual?'⤢ Sair da tela cheia':'⛶ Tela cheia';
+  full.setAttribute('aria-pressed',String(actual||installed));
+  full.title=actual?'Voltar ao modo de janela':'Expandir para toda a tela';
+  if(!actual&&!requestedFullscreen)ownsFullscreen=false;
+  if(!subview)resize();
+ }
+ function fullscreenNotice(msg){fullStatus.textContent=msg;fullStatus.hidden=false;clearTimeout(fullStatusTimer);fullStatusTimer=setTimeout(()=>{fullStatus.hidden=true;},5500);}
+ function fallbackNotice(){fullscreenNotice(standalone()?'O PV Game já está usando toda a área disponível.':'O café já ocupa toda a área do navegador. Para ocultar as barras em celulares que não permitem tela cheia, abra o PV Game pelo ícone instalado na tela inicial.');}
+ async function enterFullscreen(manual=false){
+  if(nativeElement()||requestedFullscreen)return;
+  const request=nativeRequest();
+  if(standalone()||!request||document.fullscreenEnabled===false&& !fullscreenTarget?.webkitRequestFullscreen){if(manual)fallbackNotice();return;}
+  requestedFullscreen=true;
+  try{await Promise.resolve(request.call(fullscreenTarget));ownsFullscreen=nativeElement()===fullscreenTarget;
+   if(!active&&ownsFullscreen){const quit=nativeExit();if(quit)await Promise.resolve(quit.call(document));ownsFullscreen=false;}
+   else if(manual&&!nativeElement())fallbackNotice();
+  }catch{if(manual)fallbackNotice();}finally{requestedFullscreen=false;if(active)syncFullscreen();}
+ }
+ async function toggleFullscreen(){
+  if(requestedFullscreen)return;
+  if(nativeElement()){try{const quit=nativeExit();if(quit)await Promise.resolve(quit.call(document));ownsFullscreen=false;}catch{fullscreenNotice('Não foi possível sair da tela cheia.');}syncFullscreen();}
+  else await enterFullscreen(true);
+ }
 
  function nearest(){const n=stations.map(s=>[s,Math.hypot(s.x-x,s.y-y)]).sort((a,b)=>a[1]-b[1])[0];return n&&n[1]<=43?n[0]:null;}
  function resize(){if(subview)return;const [w,h]=dimensions();if(!zoom)zoom=playZoom();zoom=overview?fitZoom():Math.max(coverZoom(),Math.min(maxZoom(),zoom));const logicalW=Math.max(1,Math.round(w/zoom)),logicalH=Math.max(1,Math.round(h/zoom));const rasterW=Math.round(logicalW*RENDER_SCALE),rasterH=Math.round(logicalH*RENDER_SCALE);if(canvas.width!==rasterW)canvas.width=rasterW;if(canvas.height!==rasterH)canvas.height=rasterH;camera.w=logicalW;camera.h=logicalH;if(cameraFollow)centerCamera();else boundCamera();zoomIn.disabled=zoom>=maxZoom()-.01;zoomOut.disabled=!overview&&zoom<=coverZoom()+.01;follow.setAttribute('aria-pressed',String(cameraFollow));}
 
  const ro=new ResizeObserver(()=>{if(!subview)resize();});ro.observe(stage);resize();
+ on(document,'fullscreenchange',syncFullscreen);on(document,'webkitfullscreenchange',syncFullscreen);on(window,'resize',syncFullscreen);syncFullscreen();
  function moveVector(){if(joy.speed>0){const n=Math.hypot(joy.x,joy.y);if(n)return [joy.x/n*joy.speed,joy.y/n*joy.speed];}let a=0,b=0;if(keys.has('arrowleft')||keys.has('a'))a--;if(keys.has('arrowright')||keys.has('d'))a++;if(keys.has('arrowup')||keys.has('w'))b--;if(keys.has('arrowdown')||keys.has('s'))b++;const n=Math.hypot(a,b);return n>1?[a/n,b/n]:[a,b];}
  // Same connected-grid approach as the village: never teleport across blocked furniture.
  function walkRouteTo(tx,ty){
@@ -248,7 +283,7 @@ function mount(o){
   gameCleanup=()=>clearTimeout(timer);panel.append(grid,button('Nova partida',start));start();
  }
  frame=requestAnimationFrame(paint);void enterFullscreen();
- return {dispose(){if(!active)return;active=false;stop();gameCleanup();cancelAnimationFrame(frame);abort.abort();ro.disconnect();if(ownsFullscreen&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});ownsFullscreen=false;}modal.classList.remove('cafe-expanded');if(closeButton)closeButton.disabled=false;},get busy(){return busy;},get position(){return [x,y];}};
+ return {dispose(){if(!active)return;active=false;stop();gameCleanup();cancelAnimationFrame(frame);abort.abort();ro.disconnect();clearTimeout(fullStatusTimer);if(ownsFullscreen&&nativeElement()===fullscreenTarget){const quit=nativeExit();if(quit){try{Promise.resolve(quit.call(document)).catch(()=>{});}catch{}}ownsFullscreen=false;}full.remove?.();modal.classList.remove('cafe-expanded');if(closeButton)closeButton.disabled=false;},get busy(){return busy;},get position(){return [x,y];}};
 }
 function initialDraughts(){return Array.from({length:64},(_,i)=>{const y=Math.floor(i/8),x=i%8;return (x+y)%2?(y<3?-1:y>4?1:0):0;});}
 function draughtMoves(board,i){const p=board[i];if(!p)return [];const x=i%8,y=Math.floor(i/8),side=Math.sign(p),out=[];for(const dy of [-1,1])for(const dx of [-1,1]){const xx=x+dx,yy=y+dy;if(xx<0||xx>7||yy<0||yy>7)continue;const j=yy*8+xx;if(!board[j]&&(Math.abs(p)===2||dy===-side))out.push({from:i,to:j,captured:null});else if(board[j]&&Math.sign(board[j])!==side){const a=x+dx*2,b=y+dy*2;if(a>=0&&a<=7&&b>=0&&b<=7&&!board[b*8+a])out.push({from:i,to:b*8+a,captured:j});}}return out;}
