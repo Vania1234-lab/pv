@@ -72,3 +72,48 @@
 .cafe-admin-status{color:#f9d88f}
 @media(max-width:600px){#modal.cafe-expanded #content{padding:6px}.cafe-map{max-height:49dvh}.cafe-controls{padding:7px;gap:9px}.cafe-joystick{width:108px;height:108px;flex-basis:108px}.cafe-destinations{grid-template-columns:repeat(2,minmax(0,1fr))}.cafe-destinations button:last-child{grid-column:1/-1}.cafe-panel{padding:12px;gap:12px}.cafe-product{padding:9px;gap:7px}.cafe-product h3{font-size:1rem}.cafe-products{gap:8px}.cafe-game-menu{grid-template-columns:1fr}.cafe-game-tile{min-height:60px!important;grid-template-columns:70px 1fr!important}}
 @media(max-height:490px) and (orientation:landscape){.cafe-shell:has(.cafe-stage:not([hidden])){grid-template-columns:1.6fr 1fr;align-items:start}.cafe-stage{grid-row:1/3}.cafe-map{max-height:63dvh}.cafe-controls{display:grid;justify-items:center;padding:4px}.cafe-joystick{width:90px;height:90px}.cafe-action-area{text-align:center}.cafe-destinations{grid-template-columns:repeat(2,minmax(0,1fr))}.cafe-destinations button:last-child{grid-column:1/-1}.cafe-panel{max-width:650px}}
+
+/* V22: café ocupa a área inteira, com HUD e comandos como a Vila. */
+#modal.cafe-expanded{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;background:#162d25;overflow:hidden;display:flex;flex-direction:column;box-shadow:none}
+#modal.cafe-expanded:not([open]){display:none}
+#modal.cafe-expanded .dialog-head{position:relative;flex:0 0 auto;z-index:8;min-height:54px;margin:0;padding:7px max(10px,env(safe-area-inset-right)) 7px max(10px,env(safe-area-inset-left));background:#1a392eef;border-bottom:2px solid #c09a5b;box-shadow:0 2px 0 #1c261d}
+#modal.cafe-expanded #dialogTitle{font-size:clamp(1rem,3.6vw,1.45rem);white-space:normal}
+#modal.cafe-expanded #content{flex:1;min-height:0;width:100%;padding:0;display:block;overflow:hidden;background:#172c25}
+#modal.cafe-expanded .cafe-shell{height:100%;width:100%;display:block;min-height:0;position:relative}
+#modal.cafe-expanded .cafe-stage{position:relative;width:100%;height:100%;border:0;border-radius:0;overflow:hidden;background:#182e25;box-shadow:none;touch-action:none}
+#modal.cafe-expanded .cafe-map{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:fill;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+#modal.cafe-expanded .cafe-controls{position:absolute;inset:0;display:block;pointer-events:none;padding:0;border:0;border-radius:0;background:none}
+#modal.cafe-expanded .cafe-joystick{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));top:auto;right:auto;width:clamp(108px,24vw,132px);height:auto;aspect-ratio:1;pointer-events:auto;display:grid;place-items:center;background:#14271ebe;border:3px solid #f1dc9c;box-shadow:0 3px 0 #101f1a}
+#modal.cafe-expanded .cafe-knob{width:45%;height:auto;aspect-ratio:1;transform:translate(var(--stick-x,0px),var(--stick-y,0px));background:#d4ae65;border:3px solid #fbdfa4;box-shadow:0 3px 4px #142a22}
+#modal.cafe-expanded .cafe-joystick .joystick-grip{pointer-events:auto}
+#modal.cafe-expanded .cafe-action-area{position:absolute;left:50%;bottom:max(13px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 300px);min-width:185px;pointer-events:auto;display:grid;gap:4px;text-align:center;padding:7px;border:1px solid #c9ac6c;border-radius:9px;background:#162d25e8;box-shadow:0 2px 0 #10241c}
+#modal.cafe-expanded .cafe-action-area .cafe-main{min-height:54px;padding:7px 12px}
+#modal.cafe-expanded .cafe-action-area .cafe-main:disabled{opacity:.8;background:#385344;color:#f3eac9;border-color:#c9ac6c}
+#modal.cafe-expanded .cafe-near{font-size:.82rem;line-height:1;color:#ffe29a}
+#modal.cafe-expanded .cafe-camera-tools{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:5px;flex-wrap:wrap;max-width:calc(100% - 155px);z-index:4}
+#modal.cafe-expanded .cafe-camera-tools button,#modal.cafe-expanded .cafe-dest-toggle{min-height:46px;min-width:46px;padding:7px 11px;border:2px solid #b49b63;border-radius:7px;background:#1f4235e8;color:#ffedbf;font:bold .9rem system-ui;box-shadow:0 2px 0 #10241c}
+#modal.cafe-expanded .cafe-camera-tools button[aria-pressed=true]{background:#e9c477;color:#342a1b}
+#modal.cafe-expanded .cafe-camera-tools button:disabled{opacity:.55}
+#modal.cafe-expanded .cafe-shortcuts{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:grid;justify-items:end;gap:6px;width:min(220px,calc(100% - 28px));z-index:5;pointer-events:none}
+#modal.cafe-expanded .cafe-shortcuts>*{pointer-events:auto}
+#modal.cafe-expanded .cafe-destinations{grid-template-columns:1fr;width:100%;padding:7px;border:2px solid #bb9b65;background:#183a30f2;border-radius:8px;box-shadow:0 4px 8px #0008}
+#modal.cafe-expanded .cafe-destinations button{grid-column:auto;min-height:48px;text-align:left;padding:8px 10px}
+#modal.cafe-expanded .cafe-panel{height:100%;min-height:0;max-height:100%;max-width:min(960px,100%);overflow:auto;align-content:start;overscroll-behavior:contain;padding:20px;margin:0 auto;border-radius:0;border:0;scrollbar-gutter:stable}
+@media(max-width:600px){
+ #modal.cafe-expanded .dialog-head{min-height:54px;gap:6px}
+ #modal.cafe-expanded .cafe-action-area{left:auto;right:max(8px,env(safe-area-inset-right));transform:none;bottom:max(9px,env(safe-area-inset-bottom));max-width:calc(100% - 130px);min-width:0;width:calc(100% - 144px);padding:5px}
+ #modal.cafe-expanded .cafe-action-area .cafe-main{min-height:53px;font-size:.82rem;padding:5px}
+ #modal.cafe-expanded .cafe-near{font-size:.78rem}
+ #modal.cafe-expanded .cafe-camera-tools{left:6px;top:6px;gap:4px;max-width:calc(100% - 110px)}
+ #modal.cafe-expanded .cafe-camera-tools button{min-width:39px;min-height:42px;padding:4px 6px;font-size:.8rem}
+ #modal.cafe-expanded .cafe-shortcuts{right:6px;top:6px;width:min(218px,calc(100% - 12px))}
+ #modal.cafe-expanded .cafe-dest-toggle{min-height:42px;padding:5px 7px;font-size:.8rem}
+ #modal.cafe-expanded .cafe-panel{padding:12px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #modal.cafe-expanded .dialog-head{min-height:44px;padding-block:4px}
+ #modal.cafe-expanded .cafe-joystick{width:103px}
+ #modal.cafe-expanded .cafe-action-area{bottom:6px}
+ #modal.cafe-expanded .cafe-camera-tools,#modal.cafe-expanded .cafe-shortcuts{top:5px}
+ #modal.cafe-expanded .cafe-camera-tools button,#modal.cafe-expanded .cafe-dest-toggle{min-height:40px}
+}
