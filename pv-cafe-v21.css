@@ -157,3 +157,44 @@
 @media(max-height:490px) and (orientation:landscape){
  #modal.cafe-expanded .dialog-head .cafe-fullscreen,#modal.cafe-expanded .dialog-head #close{min-height:44px}
 }
+
+/* V22.2 — Cafe controls with larger targets; keep mobile bottom zones separate. */
+#modal.cafe-expanded[open] .dialog-head .cafe-fullscreen,
+#modal.cafe-expanded[open] .dialog-head #close{
+ min-height:56px;padding:8px 13px;font-size:1rem;
+}
+#modal.cafe-expanded[open] .cafe-camera-tools{gap:7px;max-width:calc(100% - 174px)}
+#modal.cafe-expanded[open] .cafe-camera-tools button,
+#modal.cafe-expanded[open] .cafe-dest-toggle{
+ min-height:54px;min-width:54px;padding:8px 12px;font-size:1rem;
+}
+#modal.cafe-expanded[open] .cafe-destinations button{min-height:57px;font-size:1rem}
+#modal.cafe-expanded[open] .cafe-joystick{width:clamp(124px,26vw,150px)}
+#modal.cafe-expanded[open] .cafe-action-area .cafe-main{
+ min-height:62px;font-size:1.03rem;padding:8px 14px;
+}
+#modal.cafe-expanded[open] .cafe-action-area{min-width:200px;max-width:calc(100% - 332px)}
+#modal.cafe-expanded[open] .cafe-near{font-size:.9rem;line-height:1.12}
+#modal.cafe-expanded[open] .cafe-panel button:not(.cafe-cell):not(.cafe-square){min-height:56px;font-size:1rem}
+#modal.cafe-expanded[open] .cafe-option{min-height:54px}
+@media(max-width:600px){
+ #modal.cafe-expanded[open] .dialog-head .cafe-fullscreen,
+ #modal.cafe-expanded[open] .dialog-head #close{
+  min-height:50px;padding:5px 8px;font-size:.85rem;
+ }
+ #modal.cafe-expanded[open] .cafe-camera-tools{left:6px;gap:5px;max-width:calc(100% - 126px)}
+ #modal.cafe-expanded[open] .cafe-camera-tools button,
+ #modal.cafe-expanded[open] .cafe-dest-toggle{min-height:50px;min-width:46px;padding:5px 7px;font-size:.88rem}
+ #modal.cafe-expanded[open] .cafe-joystick{width:clamp(120px,32vw,138px);left:8px}
+ #modal.cafe-expanded[open] .cafe-action-area{min-width:0;max-width:calc(100% - 156px);width:calc(100% - 162px);padding:5px}
+ #modal.cafe-expanded[open] .cafe-action-area .cafe-main{min-height:60px;font-size:.93rem;line-height:1.15;padding:6px 7px}
+ #modal.cafe-expanded[open] .cafe-near{font-size:.84rem}
+ #modal.cafe-expanded[open] .cafe-shortcuts{max-width:calc(100% - 12px)}
+ #modal.cafe-expanded[open] .cafe-destinations{max-height:calc(100dvh - 190px);overflow:auto}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #modal.cafe-expanded[open] .dialog-head .cafe-fullscreen,#modal.cafe-expanded[open] .dialog-head #close{min-height:48px}
+ #modal.cafe-expanded[open] .cafe-joystick{width:118px}
+ #modal.cafe-expanded[open] .cafe-camera-tools button,#modal.cafe-expanded[open] .cafe-dest-toggle{min-height:48px}
+ #modal.cafe-expanded[open] .cafe-destinations{max-height:calc(100dvh - 115px);overflow:auto}
+}
