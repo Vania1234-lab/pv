@@ -246,17 +246,17 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <p class="hint">As novas contas PV aguardam a liberação manual. Para contas existentes ou senha esquecida, gere um código de recuperação. O login PV permanece fixo mesmo quando o aluno escolhe seu apelido.</p>
 <details class="student-create">
 <summary>Criar conta de aluno</summary>
-<p class="hint">Use um login como PV0001. A senha inicial é fixa. Entregue login e senha ao aluno em particular e libere o acesso na lista, de preferência na presença dele.</p>
+<p class="hint">Use um login como PV0001. Uma senha inicial exclusiva será gerada automaticamente pelo servidor. Entregue login e senha ao aluno em particular e libere o acesso na lista, de preferência na presença dele.</p>
 <form id="createStudent" class="fields">
 <label>Login PV <input name="username" placeholder="PV0001" pattern="[Pp][Vv][0-9]{4,10}" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
 <label>Ano <select name="grade"><option value="6">6º ano</option><option value="7">7º ano</option><option value="8">8º ano</option><option value="9">9º ano</option></select></label>
-<label>Senha inicial <input id="initialPassword" name="password" type="password" value="pvgame123456789" readonly autocomplete="off"></label><button type="button" data-password="initialPassword">Mostrar senha</button>
+
 <button class="primary">Cadastrar</button>
 </form>
 <p id="studentCreateStatus" class="hint" role="status"></p>
 </details>
 <details class="student-create">
-<summary>Gerar contas em lote</summary><p class="hint">Mesma senha inicial para todos. As contas começam pendentes e precisam de liberação individual.</p>
+<summary>Gerar contas em lote</summary><p class="hint">Cada convite recebe uma senha individual, gerada pelo servidor. As contas começam pendentes e precisam de liberação individual.</p>
 <form id="batchAccounts" class="fields">
 <label>Primeiro número<input name="start" type="number" min="1" max="9999999999" value="1" required></label>
 <label>Quantidade<input name="count" type="number" min="1" max="500" value="10" required></label>
@@ -265,6 +265,11 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <button type="button" id="cancelBatch" disabled>Parar lote</button>
 </form><p id="batchNotice" role="status" class="hint"></p>
 </details>
+<details class="student-create">
+<summary>Segurança dos convites</summary>
+<p class="hint">Substitua somente as senhas antigas dos convites ainda não utilizados. A liberação, o saldo e os pagamentos permanecem como estão. Exporte as novas senhas antes de sair.</p>
+<div class="tools"><button type="button" id="rotateLegacy" class="primary">Substituir senhas antigas</button><button type="button" id="cancelRotation" disabled>Parar reemissão</button></div>
+<p id="rotationStatus" role="status" class="hint"></p></details>
 <section class="panel" id="initialCredentials" hidden>
 <h3>Credenciais iniciais geradas nesta sessão</h3>
 <p class="hint">A lista de convites fica apenas nesta tela até sair ou recarregar. Exporte antes de fechar e entregue em particular. Depois da troca pelo aluno, a senha definitiva não pode ser consultada: use o código de recuperação.</p>
@@ -609,7 +614,9 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       finally {save(null);}
       return {ok:true};
     }
-    if(path==='admin/predefined') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'create_invite_v11_2',...payload}});
+    if(path==='admin/invites-list') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'list_invites_v15'}});
+    if(path==='admin/invite-rotate') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'rotate_invite_v15',student:payload.student}});
+    if(path==='admin/predefined') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'create_invite_v15',...payload}});
     if (path==='admin/student') {
       await request('/functions/v1/vila-pilot-student',{token:await token(),data:payload});
       return rpc('admin');
@@ -770,6 +777,10 @@ function renderStudents() {
     const buttons=element('div');
     buttons.className='student-actions';
     buttons.append(adjust);
+    if(!s.has_profile && /^pv[0-9]{4,10}$/i.test(s.login_code||s.username||'')){
+      const reissue=action('Reemitir senha',event=>reissueSingle(s,event.currentTarget));
+      buttons.append(reissue);
+    }
     if (s.game_access!=='approved') buttons.append(approve);
     if (s.game_access!=='blocked') buttons.append(block);
     if (s.username) {
@@ -1141,26 +1152,19 @@ $('createStudent').addEventListener('submit',async event=>{
   const form=event.currentTarget;
   const submit=form.querySelector('button.primary');
   const notice=$('studentCreateStatus');
-  const {username,password,grade}=form.elements;
+  const {username,grade}=form.elements;
   const nickname=username.value.trim().toLowerCase();
   if (!/^pv[0-9]{4,10}$/.test(nickname)) {
     notice.textContent='Informe PV seguido de 4 a 10 números.';
     username.focus();
     return;
   }
-  if (password.value.length<12 || password.value.length>72) {
-    notice.textContent='A senha inicial deve ter de 12 a 72 caracteres.';
-    password.focus();
-    return;
-  }
   submit.disabled=true;
   notice.textContent='Cadastrando…';
   try {
-    const result=await api('admin/predefined',{username:nickname,password:password.value,grade:Number(grade.value)});
-    if(result?.invite_mode!==true||result.approved!==false)throw new Error("Atualize primeiro a função vila-predefined no Supabase.");
-    addCredential(nickname,password.value,Number(grade.value),result.approved);
-    password.type='password';
-    document.querySelector('[data-password="initialPassword"]').textContent='Mostrar senha';
+    const result=await api('admin/predefined',{username:nickname,grade:Number(grade.value)});
+    if(result?.invite_mode!==true||result.approved!==false||!validInitial(result.password))throw new Error("Atualize primeiro a função vila-predefined no Supabase.");
+    addCredential(nickname,result.password,Number(grade.value),result.approved);
     render(await api('admin'));
     form.reset();
     notice.textContent='Conta '+nickname.toUpperCase()+' criada. '+(result.approved?'Acesso liberado.':'Libere a conta na lista de alunos.');
@@ -1169,7 +1173,7 @@ $('createStudent').addEventListener('submit',async event=>{
 });
 const credentials=[];
 let visibleCredentials=false, batchRunning=false,stopBatch=false;
-const INITIAL_PASSWORD="pvgame123456789";
+const validInitial=p=>typeof p==="string"&&/^[A-Za-z0-9]{14}$/.test(p);
 for(const button of document.querySelectorAll('[data-password]'))button.addEventListener('click',()=>{
  const input=$(button.dataset.password);const reveal=input.type==='password';input.type=reveal?'text':'password';
  button.textContent=reveal?'Esconder senha':'Mostrar senha';button.setAttribute('aria-pressed',String(reveal));
@@ -1181,7 +1185,7 @@ function showCredentials(){
  $('toggleCredentials').textContent=visibleCredentials?'Esconder senhas':'Mostrar senhas';
  $('toggleCredentials').setAttribute('aria-pressed',String(visibleCredentials));
 }
-function addCredential(login,password,grade,approved){credentials.push({login,password,grade,approved});visibleCredentials=false;showCredentials();}
+function addCredential(login,password,grade,approved){const i=credentials.findIndex(c=>c.login===login);if(i>=0)credentials.splice(i,1);credentials.push({login,password,grade,approved});visibleCredentials=false;showCredentials();}
 $('toggleCredentials').addEventListener('click',()=>{visibleCredentials=!visibleCredentials;showCredentials();});
 $('clearCredentials').addEventListener('click',()=>{if(confirm('Já guardou as credenciais? Limpar a lista não exclui as contas.')){credentials.length=0;visibleCredentials=false;showCredentials();}});
 $('downloadCredentials').addEventListener('click',()=>{
@@ -1189,6 +1193,39 @@ $('downloadCredentials').addEventListener('click',()=>{
  const csv=['Login;Ano;Senha inicial;Liberação',...credentials.map(c=>[c.login.toUpperCase(),c.grade,c.password,c.approved?'Liberado':'Pendente'].map(quote).join(';'))].join('\r\n');
  const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=element('a');a.href=url;a.download='Credenciais_PV.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 });
+let rotationRunning=false,stopRotation=false;
+$('cancelRotation').addEventListener('click',()=>{stopRotation=true;});
+async function rotateInvite(s){
+ const r=await api('admin/invite-rotate',{student:s.id});
+ if(r?.invite_mode!==true||!validInitial(r.password))throw new Error('Resposta inválida. Reemita o convite.');
+ const current=data?.students?.find(x=>x.id===s.id);
+ addCredential(r.username,r.password,r.grade,current?.game_access==='approved');
+}
+$('rotateLegacy').addEventListener('click',async()=>{
+ if(rotationRunning||batchRunning)return;
+ const button=$('rotateLegacy'),notice=$('rotationStatus');
+ rotationRunning=true;stopRotation=false;button.disabled=true;$('cancelRotation').disabled=false;
+ let done=0,failed=0;
+ try{
+  const list=await api('admin/invites-list'),pending=list.invites.filter(s=>s.legacy);
+  if(!pending.length){notice.textContent='Nenhum convite antigo. Use Reemitir senha na conta se necessário.';return;}
+  if(!confirm('Substituir '+pending.length+' senhas antigas? As anteriores deixarão de funcionar.'))return;
+  for(const s of pending){
+   if(stopRotation)break;
+   notice.textContent='Reemitindo '+s.username.toUpperCase()+'…';
+   try{await rotateInvite(s);done++;}catch(e){failed++;}
+  }
+  notice.textContent=done+' senhas substituídas; '+failed+' falhas; '+(pending.length-done-failed)+' não processadas. Exporte as credenciais. Se necessário, repita.';
+ }catch(e){notice.textContent=e.message;}
+ finally{rotationRunning=false;button.disabled=false;$('cancelRotation').disabled=true;}
+});
+async function reissueSingle(s,button){
+ if(rotationRunning||batchRunning||!confirm('Reemitir a senha inicial de '+(s.login_code||s.username)+'? A senha anterior deixará de funcionar.'))return;
+ button.disabled=true;
+ try{await rotateInvite(s);message('Nova senha gerada. Consulte as credenciais iniciais e exporte a lista.');}
+ catch(e){message(e.message);}
+ finally{button.disabled=false;}
+}
 $('cancelBatch').addEventListener('click',()=>{stopBatch=true;});
 $('batchAccounts').addEventListener('submit',async event=>{
  event.preventDefault();if(batchRunning)return;
@@ -1198,9 +1235,9 @@ $('batchAccounts').addEventListener('submit',async event=>{
  let ok=0,failed=0,processed=0;const notice=$('batchNotice');
  try{
   for(let i=0;i<count&&!stopBatch;i++){
-   const username='pv'+String(start+i).padStart(4,'0'),password=INITIAL_PASSWORD;
+   const username='pv'+String(start+i).padStart(4,'0');
    notice.textContent='Processando '+(i+1)+' de '+count+' — '+username.toUpperCase();
-   try{const result=await api('admin/predefined',{username,password,grade});if(result?.invite_mode!==true||result.approved!==false)throw new Error('Atualize primeiro a função vila-predefined no Supabase.');addCredential(username,password,grade,result.approved);ok++;}
+   try{const result=await api('admin/predefined',{username,grade});if(result?.invite_mode!==true||result.approved!==false||!validInitial(result.password))throw new Error('Atualize primeiro a função vila-predefined no Supabase.');addCredential(username,result.password,grade,result.approved);ok++;}
    catch(error){failed++;if(error.status!==409){notice.textContent='Lote interrompido: '+error.message;stopBatch=true;}}
    processed++;
   }

@@ -4706,7 +4706,7 @@ function bindAccountForm(form,submit) {
 }
 bindAccountForm(firstAccessForm,async data=>{
   if(data.password!==data.repeat)throw new Error('As senhas não coincidem.');
-  if(data.current===data.password||data.password==='pvgame123456789')throw new Error('A nova senha precisa ser diferente da senha inicial.');
+  if(data.current===data.password)throw new Error('A nova senha precisa ser diferente da senha inicial.');
   const result=await api('student-setup',data);
   firstAccessForm.reset();
   studentLogin.elements.username.value=result.login;
