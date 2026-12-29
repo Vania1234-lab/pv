@@ -737,6 +737,119 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 #modal .pv-square-mine>div{max-height:360px;overflow:auto}
 @media(max-width:560px){#modal .pv-square-card-top>button{width:100%}}
 </style>
+
+<style id="pvTouchV18">
+/* V18: controles grandes e legíveis; não altera regras ou eventos do jogo. */
+.cover-actions-dock{position:absolute;z-index:5;bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px));left:50%;transform:translateX(-50%);width:min(730px,calc(100% - 32px));display:flex;justify-content:center;align-items:stretch;gap:12px;padding:12px;background:#0b172cf2;border:2px solid #c7a453;border-radius:14px;box-shadow:0 7px 24px #000a}
+.cover-actions-dock .cover-enter,.cover-actions-dock #pvInstall{position:static;display:flex;flex:1 1 0;justify-content:center;align-items:center;gap:8px;width:auto;max-width:none;min-width:0;min-height:66px;padding:12px 15px;line-height:1.2;font-size:clamp(1.05rem,2.4vw,1.45rem);font-weight:900;text-align:center;white-space:normal;border-radius:9px;transform:none}
+.cover-actions-dock .cover-enter:hover,.cover-actions-dock .cover-enter:active{transform:none}
+.cover-actions-dock #pvInstall{background:#213d46;color:#ffedbb;border:2px solid #f0ce7d}
+.cover-actions-dock #pvInstall:hover{background:#345863}
+.cover-actions-dock #pvInstallHint{inset:auto 0 calc(100% + 10px);width:100%;max-width:none;max-height:36dvh;overflow:auto;font-size:1rem;line-height:1.45}
+.cover-fullscreen,.opening-fullscreen{min-height:52px;font-size:1rem;padding:10px 14px}
+.cover-fullscreen-note{top:calc(max(10px,env(safe-area-inset-top)) + 60px)}
+.online-login{width:min(360px,calc(100% - 26px));gap:10px;padding:14px}
+.online-login input,.online-login select{min-height:52px;font-size:16px}
+.opening-actions button:not(.password-toggle),.opening-actions .primary{min-height:54px;font-size:1.05rem;padding:10px 15px}
+.online-login .password-toggle{min-height:46px;min-width:46px}
+.map-menu{min-width:120px;min-height:60px;padding:11px 14px;gap:8px;border-radius:12px}
+.map-menu b{display:inline;font-size:1.13rem}
+.map-menu span{font-size:1.5rem}
+.map-bill-alert{width:60px;height:60px;min-height:60px}
+.map-bill-alert .bill-icon{font-size:1.85rem}
+.hud-wallet{min-height:50px;font-size:1.02rem}
+.map-wallet{top:max(10px,env(safe-area-inset-top))}
+.map-enter{min-height:58px;min-width:110px;padding:11px 18px;font-size:1.14rem;font-weight:800}
+.joystick{width:clamp(126px,15vw,158px);bottom:max(18px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));border-width:3px;background:#181b2dbb}
+.joystick-knob{width:46%;border-width:3px}
+.joystick .joystick-grip,#modal .joystick .joystick-grip{top:-27px;width:52px;height:44px;min-height:44px;padding:0;font-size:1.32rem;border-radius:8px}
+.house-joystick{left:auto;right:max(14px,env(safe-area-inset-right));width:clamp(120px,14vw,150px)}
+.house-destination{min-height:52px;font-size:1rem;max-width:calc(100% - 180px)}
+#menuModal{width:min(950px,calc(100% - 20px))}
+#menuModal button,#tutorialDialog button{min-height:52px;font-size:1rem}
+#menuModal .menu-head-actions button,#menuModal .menu-goal button{font-size:1rem;min-height:52px;padding:10px 14px}
+#menuModal .menu-body{gap:12px;padding:12px}
+#menuTitle{font-size:1.35rem}
+#menuNav{gap:10px}
+#menuNav .menu-tile{min-height:82px;grid-template-columns:40px minmax(0,1fr);padding:9px;gap:9px}
+.menu-tile-art{width:40px;height:40px}
+.menu-tile-art::before{left:2px;top:2px;transform:none}
+.menu-tile-caption strong{font-size:1.04rem;line-height:1.2}
+.menu-tile-caption small{font-size:.82rem;line-height:1.22}
+#menuModal .menu-social,#menuModal #changeCharacter{min-height:70px;padding:10px;gap:8px}
+.menu-social-copy strong{font-size:1rem}.menu-social-copy small{font-size:.81rem}
+.menu-settings summary{min-height:48px;font-size:.99rem}
+#menuModal .map-tools button{min-height:48px;font-size:.95rem;padding:9px 12px}
+#menuModal #zoomIn,#menuModal #zoomOut{min-width:52px;font-size:1.4rem}
+#menuModal .menu-goal h3,.menu-section-heading h3{font-size:1rem!important}
+#menuModal .menu-goal p,.menu-settings .guide-note{font-size:.9rem}
+#modal button:not(.pv-arcade-dir):not(.pv-arcade-grip):not(.joystick-grip),#modal .pv11-actions button{min-height:50px;font-size:1rem}
+#modal #close{min-width:68px}
+#modal .options button{min-height:58px;font-size:1.05rem;padding:13px 14px}
+#modal button.school-room{min-height:118px}
+#modal .product .row > button{min-height:50px;font-size:1rem}
+#modal .social-form :is(input,select,textarea),#modal .pv11-field :is(input,select){font-size:16px;min-height:50px}
+#modal .pv-square-mural summary,#modal .pv-square-mine summary{min-height:44px;padding:10px 5px;font-size:1rem}
+#modal .house-camera-controls button{min-width:48px;font-size:1rem}
+#modal .house-screen-nav button{font-size:1rem;padding:9px 12px}
+#modal .pv-arcade-stick,.pv-arcade-stick-slot{width:clamp(128px,22dvh,166px);height:clamp(128px,22dvh,166px)}
+#modal .pv-arcade-stick .pv-arcade-grip{top:-24px;height:40px;min-height:40px;padding:4px 8px;font-size:.84rem}
+#modal .pv-arcade-bottom .pv-arcade-actions button{min-height:50px;font-size:.98rem}
+@media(orientation:portrait){
+ .cover-actions-dock{flex-direction:column;width:min(400px,calc(100% - 24px));gap:9px;padding:10px}
+ .cover-actions-dock .cover-enter,.cover-actions-dock #pvInstall{flex:0 0 auto;width:100%;min-height:62px;font-size:1.2rem}
+}
+@media(max-width:700px){
+ .map-menu{min-width:104px;min-height:58px;padding:9px 10px}
+ .map-menu b{display:inline;font-size:1.02rem}
+ .map-enter{left:auto;right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));transform:none;max-width:calc(100% - 165px)}
+ .joystick{width:clamp(126px,35vw,156px)}
+ .house-joystick{width:clamp(118px,32vw,142px)}
+ .online-login{right:50%;transform:translateX(50%);max-height:calc(100dvh - 28px)}
+ #menuModal .menu-head{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ #menuModal .menu-head-actions{grid-column:1/-1;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #menuModal .menu-head-actions button{padding:9px 7px;white-space:normal}
+ #menuNav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #menuNav .menu-tile{min-height:90px;grid-template-columns:34px minmax(0,1fr);gap:6px;padding:8px 6px}
+ .menu-tile-art{width:34px;height:34px}.menu-tile-art::before{left:0;top:0;transform:scale(.86);transform-origin:0 0}
+ .menu-tile-caption strong{font-size:1rem}
+ .menu-tile-caption small{font-size:.78rem}
+ .menu-extra{grid-template-columns:1fr;gap:8px}
+ #menuModal #replayTutorial{grid-column:auto}
+ #menuModal .menu-goal{grid-template-columns:1fr}
+ #menuModal .menu-goal button{width:100%}
+ #modal .dialog-head{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ #modal .dialog-head #dialogTitle{grid-column:1;grid-row:1}
+ #modal .dialog-head #close{grid-column:2;grid-row:1}
+ #modal .dialog-head .hud-wallet{grid-column:1/-1;grid-row:2;justify-self:start}
+ #modal .dialog-head #dialogTitle{font-size:1.13rem}
+}
+@media(max-width:390px){
+ .map-wallet{left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 68px);transform:none}
+ #menuNav .menu-tile{grid-template-columns:1fr;justify-items:start;gap:5px;min-height:104px}
+ .menu-tile-caption small{font-size:.8rem}
+}
+@media(max-width:850px),(max-height:480px),(pointer:coarse){
+ #modal.house-expanded[data-house-section="house"] .dialog-head{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));grid-template-columns:1fr auto 1fr}
+ #modal.house-expanded[data-house-section="house"] .dialog-head #close{grid-column:1;grid-row:1;justify-self:start}
+ #modal.house-expanded[data-house-section="house"] .dialog-head .hud-wallet{grid-column:2;grid-row:1;justify-self:center}
+ #modal.house-expanded[data-house-section="house"] .house-screen-nav,#modal.house-expanded[data-house-section="house"] .house-visit-actions{top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
+ #modal.house-expanded[data-house-section="house"] .house-camera-controls{flex-wrap:nowrap;overflow-x:auto;max-width:calc(100% - 16px);scrollbar-width:thin}
+ #modal.house-expanded[data-house-section="house"] .house-camera-controls>*{flex-shrink:0}
+ .house-joystick{bottom:max(95px,calc(env(safe-area-inset-bottom) + 82px))}
+ .house-destination{bottom:max(95px,calc(env(safe-area-inset-bottom) + 82px));max-width:calc(100% - 165px)}
+}
+@media(orientation:landscape) and (max-height:450px){
+ .cover-actions-dock{bottom:max(8px,env(safe-area-inset-bottom));padding:7px;gap:8px;width:min(620px,calc(100% - 28px))}
+ .cover-actions-dock .cover-enter,.cover-actions-dock #pvInstall{min-height:54px;font-size:1.1rem;padding:8px}
+ .joystick,.house-joystick{width:clamp(108px,34dvh,130px)}
+ .house-joystick{bottom:66px}
+ .house-destination{bottom:66px}
+ #modal .pv-arcade-stick,.pv-arcade-stick-slot{width:clamp(110px,34dvh,138px);height:clamp(110px,34dvh,138px)}
+ #modal .pv-arcade-bottom .pv-arcade-actions button:not(.pv-arcade-dir):not(.pv-arcade-grip):not(.joystick-grip){min-height:44px;font-size:.88rem;padding:5px 8px}
+ #modal .pv-arcade-actions .pv-arcade-sport-action{min-height:44px}
+}
+</style>
 </head>
 <body>
 <div id="pvLoadingScreen" class="pv-loading-screen" role="status" aria-live="polite">
@@ -790,9 +903,11 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </picture>
 <button id="coverFullscreen" class="cover-fullscreen" type="button" aria-pressed="false">Tela cheia</button>
 <p id="coverFullscreenNote" class="cover-fullscreen-note" role="status" hidden></p>
-<button id="pvInstall" type="button" hidden aria-describedby="pvInstallHint">⬇ Instalar aplicativo</button>
+<div class="cover-actions-dock" aria-label="Acessar ou instalar o PV Game">
+<button id="coverEnter" class="cover-enter" type="button">ACESSAR O JOGO <span aria-hidden="true">➜</span></button>
+<button id="pvInstall" type="button" hidden aria-describedby="pvInstallHint">⬇ BAIXAR / INSTALAR</button>
 <p id="pvInstallHint" role="status" hidden></p>
-<button id="coverEnter" class="cover-enter" type="button">Entrar / Primeiro acesso <span aria-hidden="true">➜</span></button>
+</div>
 </section>
 <section id="opening" class="opening" aria-label="Abertura de Projeto de Vida — O Jogo" hidden>
 <img id="openingArt" class="opening-art" alt="Mapa da Vila Mérit">
