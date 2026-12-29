@@ -1,16 +1,17 @@
-/* PV Game V23.2. Banco da Vila: interface isolada; operações financeiras delegadas ao jogo. */
+/* PV Game V23.3. Banco da Vila: interface isolada; operações financeiras delegadas ao jogo. */
 (() => {
 'use strict';
 const W=640,H=432,RENDER_SCALE=2.4;
 const stations=[
- {id:'ledger',name:'Extrato',icon:'📄',x:126,y:183},
- {id:'manager',name:'Gerente',icon:'💬',x:320,y:183},
- {id:'bills',name:'Pagar contas',icon:'🪙',x:515,y:183}
+ {id:'ledger',name:'Extrato',icon:'📄',x:133,y:199},
+ {id:'manager',name:'Gerente',icon:'💬',x:320,y:199},
+ {id:'bills',name:'Pagar contas',icon:'🪙',x:507,y:199}
 ];
 // Footprints aligned to the original 640×432 bank scene.
-const solid=[[41,89,170,62],[254,89,132,62],[431,89,169,62],
- [23,252,112,51],[505,252,112,51],[18,365,40,48],[581,365,40,48]];
-const clear=(x,y)=>x>=18&&x<=622&&y>=151&&y<=411&&!solid.some(([a,b,w,h])=>x>a-5&&x<a+w+5&&y>b-4&&y<b+h+5);
+const solid=[[89,123,89,58],[275,123,90,58],[463,123,89,58],
+ [125,105,30,30],[312,105,30,30],[499,105,30,30],
+ [19,62,39,40],[582,62,40,40],[23,252,112,51],[505,252,112,51],[18,365,40,48],[581,365,40,48]];
+const clear=(x,y)=>x>=18&&x<=622&&y>=94&&y<=411&&!solid.some(([a,b,w,h])=>x>a-5&&x<a+w+5&&y>b-4&&y<b+h+5);
 // V22.2: continuous movement with a shared collision-aware route planner.
 const SPEED=80,STEP=4,GRID_W=W/STEP+1,GRID_H=H/STEP+1;
 let walkGrid=null;
@@ -100,16 +101,20 @@ function sceneArt(){
  g.fillStyle='#f9e5ae';g.font='bold 13px monospace';g.fillText('BANCO DA VILA',267,47);
  return c;
 }
-// Bank staff are ordinary village NPCs: the same atlas, palettes,
- // proportions and motion renderer. No custom pixel art or face overlays.
+// The staff have their own formal-clothing sprites, drawn in the same
+// pixel-art proportions. The rear desk edge hides the lower body.
 const staffSpecs=[
- {x:100,y:163,key:'girl',skin:'morena',hair:'castanho',texture:'liso',outfit:'azul',manager:false},
- {key:'boy',skin:'media',hair:'preto',texture:'liso',outfit:'verde',manager:true,points:[[289,166],[305,166],[305,181],[289,181]],speed:14},
- {x:483,y:163,key:'boy',skin:'escura',hair:'preto',texture:'crespo',outfit:'roxo',manager:false}
+ {x:140,y:141,deskTop:132,index:0,key:'girl',skin:'morena',hair:'castanho',texture:'liso',outfit:'azul',manager:false},
+ {x:327,y:141,deskTop:132,index:1,key:'boy',skin:'media',hair:'preto',texture:'liso',outfit:'verde',manager:true},
+ {x:514,y:141,deskTop:132,index:2,key:'boy',skin:'escura',hair:'preto',texture:'crespo',outfit:'roxo',manager:false}
 ];
-function makeStaff(spec,index){
- const r=spec.manager?makePatrol(spec,index):{spec,x:spec.x,y:spec.y,dir:'down',pose:'',walking:0,blend:0,moving:false};
- r.employee=true;r.manager=spec.manager;r.sprite=document.createElement('canvas');r.sprite.width=96;r.sprite.height=120;return r;
+function makeStaff(spec){
+ const sprite=document.createElement('canvas');sprite.width=96;sprite.height=120;
+ return {spec,x:spec.x,y:spec.y,dir:'down',pose:'',walking:0,blend:0,moving:false,employee:true,manager:spec.manager,sprite};
+}
+function drawStaffPortrait(g,art,r,paintNpc,portrait){
+ if(art){g.imageSmoothingEnabled=false;g.drawImage(art,r.spec.index*96,0,96,120,0,0,96,120);return;}
+ if(paintNpc)paintNpc(portrait,'down',0,false,'',r.spec);
 }
 function npc(g,x,y,shirt,skin,hair,phase=0){
  const r=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x+a),Math.round(y+b),w,h);};
@@ -124,8 +129,8 @@ function mount(o){
  let route=[],routeTarget=null,cameraFollow=true,zoom=0,overview=false;
  const abort=new AbortController(),keys=new Set(),events={signal:abort.signal};
  const base=sceneArt(),avatar=document.createElement('canvas');avatar.width=96;avatar.height=120;
- let background=null;
- if(typeof Image==='function'){const photo=new Image();photo.onload=()=>{if(active)background=photo;};photo.onerror=()=>{};photo.src='./images/pv-banco-v23.png';}
+ let background=null,staffArt=null;
+ if(typeof Image==='function'){const photo=new Image();photo.onload=()=>{if(active)background=photo;};photo.onerror=()=>{};photo.src='./images/pv-banco-v23.png';const staffPhoto=new Image();staffPhoto.onload=()=>{if(active)staffArt=staffPhoto;};staffPhoto.onerror=()=>{};staffPhoto.src='./images/pv-banco-funcionarios-v23.png';}
  const residents=[...seatedSpecs.map(makeSeated),...patrols.map(makePatrol)];
  const staff=staffSpecs.map(makeStaff),manager=staff.find(r=>r.manager);
  for(const r of residents){r.sprite=document.createElement('canvas');r.sprite.width=96;r.sprite.height=120;}
@@ -165,7 +170,7 @@ function mount(o){
  function playZoom(){return Math.min(maxZoom(),Math.max(coverZoom(),fitZoom()*1.28));}
  function changeZoom(next,screenX=null,screenY=null){const [w,h]=dimensions(),sx=screenX??w/2,sy=screenY??h/2;const worldX=camera.x+sx/w*camera.w,worldY=camera.y+sy/h*camera.h;overview=false;cameraFollow=false;zoom=Math.max(coverZoom(),Math.min(maxZoom(),next));resize();camera.x=worldX-sx/w*camera.w;camera.y=worldY-sy/h*camera.h;boundCamera();}
 
- function stationDistance(s){const d=Math.hypot(s.x-x,s.y-y);return s.id==='manager'?Math.min(d,Math.hypot(manager.x-x,manager.y-y)):d;}
+ function stationDistance(s){return Math.hypot(s.x-x,s.y-y);}
  function nearest(){const n=stations.map(s=>[s,stationDistance(s)]).sort((a,b)=>a[1]-b[1])[0];return n&&n[1]<=43?n[0]:null;}
  function resize(){if(subview)return;const [w,h]=dimensions();if(!zoom)zoom=playZoom();zoom=overview?fitZoom():Math.max(coverZoom(),Math.min(maxZoom(),zoom));const logicalW=Math.max(1,Math.round(w/zoom)),logicalH=Math.max(1,Math.round(h/zoom));const rasterW=Math.round(logicalW*RENDER_SCALE),rasterH=Math.round(logicalH*RENDER_SCALE);if(canvas.width!==rasterW)canvas.width=rasterW;if(canvas.height!==rasterH)canvas.height=rasterH;camera.w=logicalW;camera.h=logicalH;if(cameraFollow)centerCamera();else boundCamera();zoomIn.disabled=zoom>=maxZoom()-.01;zoomOut.disabled=!overview&&zoom<=coverZoom()+.01;follow.setAttribute('aria-pressed',String(cameraFollow));}
 
@@ -204,15 +209,8 @@ function mount(o){
    walkBlend+=(Math.min(1,moved/(Math.max(dt,.001)*SPEED))-walkBlend)*(1-Math.exp(-dt*18));
    if(cameraFollow)centerCamera(dt);
    for(const r of residents){if(r.seated)continue;updatePatrol(r,dt);r.blend+=((r.moving?1:0)-r.blend)*(1-Math.exp(-dt*15));}
-   // The manager patrols a short route by the desk and faces the student
-   // when approached. Other employees remain at their own service points.
-   for(const r of staff){
-    const distance=Math.hypot(x-r.x,y-r.y);
-    if(distance<=43){r.moving=false;if(distance>=2)r.dir=face(x-r.x,y-r.y,r.dir);}
-    else if(r.manager&&!matchMedia('(prefers-reduced-motion: reduce)').matches){updatePatrol(r,dt);}
-    else {r.moving=false;r.dir='down';}
-    r.blend+=((r.moving?1:0)-r.blend)*(1-Math.exp(-dt*15));
-   }
+   // Staff stay behind the corresponding desk, facing the visitor.
+   // Visitors are still controlled by the existing patrol/interaction system.
    ctx.imageSmoothingEnabled=false;ctx.fillStyle='#182e25';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(canvas.width/camera.w,canvas.height/camera.h);ctx.translate(-camera.x,-camera.y);ctx.drawImage(background||base,0,0,W,H);
 
    for(const s of stations){
@@ -229,7 +227,15 @@ function mount(o){
    const bubbles=[];
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
    for(const {r,px,py} of actors){
-    if(r?.manager&&Math.hypot(x-px,y-py)<=43&&!reduced&&t%4600<1800)bubbles.push({x:px+11,y:py-34});
+    if(r?.employee){
+     const lift=reduced?0:(.5-.5*Math.cos(t/850+r.spec.index))*.34;
+     const top=py-32-lift,visible=Math.max(0,Math.min(32,r.spec.deskTop-top));
+     // Crop at the rear tabletop edge, so the desk occludes the body naturally.
+     if(staffArt){ctx.drawImage(staffArt,r.spec.index*96,0,96,120*visible/32,px-13,top,26,visible);}
+     else if(paintNpc){r.pose=paintNpc(r.sprite,'down',0,false,r.pose,r.spec);if(r.pose)ctx.drawImage(r.sprite,0,0,96,120*visible/32,px-13,top,26,visible);}
+     if(r.manager&&stationDistance(stations[1])<=43&&!reduced&&t%4600<1800)bubbles.push({x:px+12,y:top-5});
+     continue;
+    }
     if(r?.seated){
      const {speaking,bob}=conversation(r,t/1000),lift=reduced?0:bob;
      if(paintNpc)r.pose=paintNpc(r.sprite,r.dir,0,false,r.pose,r.spec);
@@ -300,7 +306,7 @@ function mount(o){
  function renderTips(target){
   target.replaceChildren();
   const card=el('article',null,'bank-manager-card'),intro=el('div',null,'bank-manager-intro');
-  const portrait=el('canvas',null,'bank-manager-portrait');portrait.width=96;portrait.height=120;portrait.setAttribute('aria-label','Gerente do Banco');if(paintNpc)paintNpc(portrait,'down',0,false,'',manager.spec);
+  const portrait=el('canvas',null,'bank-manager-portrait');portrait.width=96;portrait.height=120;portrait.setAttribute('aria-label','Gerente do Banco');drawStaffPortrait(portrait.getContext('2d'),staffArt,manager,paintNpc,portrait);
   const desc=el('div');desc.append(el('h3','Gerente do Banco'),el('p','Vamos aprender a cuidar das Merit Coins?'));intro.append(portrait,desc);
   const tip=el('div',null,'bank-tip'),count=el('small','Dica '+(tipIndex+1)+' de '+tips.length);tip.append(count,el('h3',tips[tipIndex][0]),el('p',tips[tipIndex][1]));
   const nav=el('div',null,'bank-tip-nav');const prev=button('← Anterior',()=>{tipIndex--;renderTips(target);});prev.disabled=tipIndex===0;const next=button(tipIndex===tips.length-1?'Rever dicas':'Próxima dica →',()=>{tipIndex=(tipIndex+1)%tips.length;renderTips(target);},'cafe-main');nav.append(prev,next);
@@ -314,7 +320,7 @@ function mount(o){
   try{Promise.resolve(renderAccount(target,id,v=>{if(alive()&&panel.contains(target))setBusy(v);})).catch(failed);}catch{failed();}
  }
  frame=requestAnimationFrame(paint);
- if(initialStation==='bills'){x=515;y=183;openPanel('bills');}
+ if(initialStation==='bills'){x=507;y=199;openPanel('bills');}
  return {dispose(){if(!active)return;active=false;cancelAnimationFrame(frame);abort.abort();ro.disconnect();stop();if(closeButton)closeButton.disabled=false;modal.classList.remove('cafe-expanded','bank-expanded');fullscreenSession?.release();},get busy(){return busy;},get position(){return {x,y};},get npcPositions(){return residents.map(r=>({x:r.x,y:r.y,seated:r.seated===true}));},get staffPositions(){return staff.map(r=>({x:r.x,y:r.y,manager:r.manager,dir:r.dir,moving:r.moving}));}};
 }
 window.pvBankV23=Object.freeze({mount});
