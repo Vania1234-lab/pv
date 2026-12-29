@@ -270,6 +270,10 @@ td form {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 <p class="hint">Substitua somente as senhas antigas dos convites ainda não utilizados. A liberação, o saldo e os pagamentos permanecem como estão. Exporte as novas senhas antes de sair.</p>
 <div class="tools"><button type="button" id="rotateLegacy" class="primary">Substituir senhas antigas</button><button type="button" id="cancelRotation" disabled>Parar reemissão</button></div>
 <p id="rotationStatus" role="status" class="hint"></p></details>
+<details class="student-create" id="publicSignupControl"><summary>Cadastro automático — demonstração de 10 dias</summary>
+<p class="hint">Novas contas públicas são liberadas automaticamente. Os convites e as licenças existentes permanecem independentes.</p>
+<div class="tools"><button type="button" id="refreshPublicSignup">Verificar</button><button type="button" id="togglePublicSignup" disabled>Carregando…</button></div>
+<p id="publicSignupStatus" class="hint" role="status"></p></details>
 <section class="panel" id="initialCredentials" hidden>
 <h3>Credenciais iniciais geradas nesta sessão</h3>
 <p class="hint">A lista de convites fica apenas nesta tela até sair ou recarregar. Exporte antes de fechar e entregue em particular. Depois da troca pelo aluno, a senha definitiva não pode ser consultada: use o código de recuperação.</p>
@@ -614,6 +618,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       finally {save(null);}
       return {ok:true};
     }
+    if(path==='admin/public-signup-v16') return request('/rest/v1/rpc/vila_public_signup_admin_v16',{token:await token(),data:payload||{}});
     if(path==='admin/invites-list') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'list_invites_v15'}});
     if(path==='admin/invite-rotate') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'rotate_invite_v15',student:payload.student}});
     if(path==='admin/predefined') return request('/functions/v1/vila-predefined',{token:await token(),data:{action:'create_invite_v15',...payload}});
@@ -960,6 +965,7 @@ function render(result) {
   }).catch(error=>message(error.message));
   renderProducts();
   renderExpenses();
+  refreshPublicSignup();
   const table=$('creditRows');
   table.replaceChildren(...data.credits.map(c=>row(date.format(new Date(c.created)),c.student,(c.amount>0?'+':'')+number.format(c.amount),c.reason)));
   if(!data.credits.length) empty(table,'Nenhum ajuste registrado.',4);
@@ -1192,6 +1198,23 @@ $('downloadCredentials').addEventListener('click',()=>{
  const quote=x=>'"'+String(x).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  const csv=['Login;Ano;Senha inicial;Liberação',...credentials.map(c=>[c.login.toUpperCase(),c.grade,c.password,c.approved?'Liberado':'Pendente'].map(quote).join(';'))].join('\r\n');
  const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=element('a');a.href=url;a.download='Credenciais_PV.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+});
+let publicSignupState=null;
+async function refreshPublicSignup(){
+ const button=$('togglePublicSignup'),notice=$('publicSignupStatus');
+ button.disabled=true;
+ try{const r=await api('admin/public-signup-v16',{});publicSignupState=r.enabled;
+ button.textContent=r.enabled?'Pausar novos cadastros':'Liberar novos cadastros';
+ notice.textContent=(r.enabled?'Cadastro aberto. ':'Cadastro pausado. ')+r.today+' de '+r.daily_limit+' novos cadastros hoje.';
+ button.disabled=false;}
+ catch(e){publicSignupState=null;notice.textContent=e.message;button.textContent='Indisponível';}
+}
+$('refreshPublicSignup').addEventListener('click',refreshPublicSignup);
+$('togglePublicSignup').addEventListener('click',async()=>{
+ if(publicSignupState===null)return;
+ const button=$('togglePublicSignup');button.disabled=true;
+ try{await api('admin/public-signup-v16',{p_enabled:!publicSignupState});}
+ catch(e){message(e.message);}finally{await refreshPublicSignup();}
 });
 let rotationRunning=false,stopRotation=false;
 $('cancelRotation').addEventListener('click',()=>{stopRotation=true;});

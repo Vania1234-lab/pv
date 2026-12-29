@@ -773,7 +773,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <button id="openingFullscreen" class="opening-fullscreen" type="button" hidden>Tela cheia</button>
 <p id="openingMessage" class="opening-message" role="status" hidden></p>
 <form id="login" class="opening-actions online-login">
-<label>Login fornecido pela administradora (ou acesso antigo)<input name="username" autocomplete="username" autocapitalize="none" required></label>
+<label>Apelido ou login PV<input name="username" autocomplete="username" autocapitalize="none" required></label>
 <div class="password-group"><label for="studentPassword">Senha</label>
 <div class="password-field">
 <input id="studentPassword" name="password" type="password" autocomplete="current-password" required>
@@ -785,7 +785,8 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </div></div>
 <button id="startGame" class="primary">Entrar</button>
 <div class="auth-actions">
-<p class="muted">Acesso por convite. Solicite seu login PV e senha inicial à administradora.</p>
+<p class="muted">Novo na Vila? Experimente o PV Game gratuitamente por 10 dias.</p>
+<button id="openSignup" type="button" class="primary">Criar conta grátis</button>
 <button id="openRecovery" type="button">Esqueci minha senha</button>
 </div>
 <p id="loginError" role="status"></p>
@@ -815,13 +816,14 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 </svg>
 </button>
 </div></div>
-<small>Use pelo menos 12 caracteres. Você poderá entrar depois que a administradora liberar seu cadastro.</small>
-<button type="submit" class="primary">Criar conta</button>
+<label>Confirme sua senha<input name="repeat" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label>
+<small>Use pelo menos 12 caracteres. Não use seu nome completo, telefone ou dados pessoais. O acesso é automático por 10 dias.</small>
+<button type="submit" class="primary">Criar conta e experimentar</button>
 </form>
 <form id="resetPasswordForm" hidden>
 <div id="resetCodeFields">
-<p class="muted">Peça um código à administradora da Vila Mérit.</p>
-<label>Login PV ou apelido antigo<input name="nickname" autocomplete="username" maxlength="32" autocapitalize="none" required></label>
+<p class="muted">Use o código pessoal que recebeu ao criar a conta. Se tiver um convite antigo, peça um código à administradora.</p>
+<label>Apelido ou login PV<input name="nickname" autocomplete="username" maxlength="32" autocapitalize="none" required></label>
 <label>Código de recuperação<input name="code" autocomplete="off" autocapitalize="characters" maxlength="32" spellcheck="false" required></label>
 </div>
 <div class="password-group"><label for="newPassword">Nova senha</label>
@@ -848,6 +850,11 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <label>Outro apelido<input name="nickname" pattern="[a-zA-Z0-9._\-]{3,24}" maxlength="24" autocapitalize="none" required></label>
 <button type="submit" class="primary">Salvar apelido</button>
 </form>
+<div id="recoveryReceipt" hidden><h3>Guarde seu código de recuperação</h3>
+<p class="muted">Ele permite recuperar sua conta. Não compartilhe com ninguém. Guarde em local seguro com seu responsável; será mostrado somente agora.</p>
+<label>Código pessoal<input id="receiptCode" readonly autocomplete="off" spellcheck="false"></label>
+<button id="copyReceipt" type="button">Copiar código</button>
+<button id="receiptContinue" type="button" class="primary">Guardei meu código, continuar</button></div>
 <button id="returnToLogin" type="button">Voltar</button>
 <p id="accountMessage" role="status"></p>
 </section>
@@ -4673,6 +4680,7 @@ for (const button of passwordToggles) {
 
 function accountMode(mode,text='') {
   concealPasswords();
+  byId('recoveryReceipt').hidden=true;byId('returnToLogin').hidden=false;
   studentLogin.hidden = true;
   accountPanel.hidden = false;
   const forms={signup:signupForm,reset:resetPasswordForm,nickname:changeNicknameForm,first:firstAccessForm};
@@ -4688,6 +4696,7 @@ function accountMode(mode,text='') {
 function returnToLogin(text='') {
   concealPasswords();
   accountPanel.hidden=true;
+  byId('recoveryReceipt').hidden=true;byId('receiptCode').value='';byId('returnToLogin').hidden=false;
   studentLogin.hidden=false;
   byId('loginError').textContent=text;
   studentLogin.elements.username.focus({preventScroll:true});
@@ -4721,21 +4730,47 @@ byId('openRecovery').addEventListener('click',()=>{
   accountMode('reset');
 });
 byId('returnToLogin').addEventListener('click',async()=>{if(!firstAccessForm.hidden){firstAccessForm.reset();try{await api('logout');}catch{}}returnToLogin();});
+let receiptNext=null;
+function showRecoveryReceipt(code,next){
+  for(const f of [signupForm,firstAccessForm,resetPasswordForm,changeNicknameForm])f.hidden=true;
+  studentLogin.hidden=true;accountPanel.hidden=false;byId('returnToLogin').hidden=true;
+  byId('accountTitle').textContent='Conta protegida';byId('receiptCode').value=code;
+  byId('recoveryReceipt').hidden=false;accountMessage.textContent='';receiptNext=next;
+}
+byId('copyReceipt').addEventListener('click',async()=>{
+  const field=byId('receiptCode');
+  try{await navigator.clipboard.writeText(field.value);accountMessage.textContent='Código copiado.';}
+  catch{field.focus();field.select();accountMessage.textContent='Selecione e copie o código.';}
+});
+byId('receiptContinue').addEventListener('click',async()=>{
+  const next=receiptNext;receiptNext=null;byId('receiptCode').value='';byId('recoveryReceipt').hidden=true;
+  if(next)await next();else returnToLogin();
+});
+byId('openSignup').addEventListener('click',()=>{signupForm.reset();accountMode('signup');});
 bindAccountForm(signupForm,async data=>{
-  await api('student-signup',data);
+  if(data.password!==data.repeat)throw new Error('As senhas precisam ser iguais.');
+  const result=await api('student-signup',data);
   signupForm.reset();
   studentLogin.elements.username.value=data.nickname.trim();
   studentLogin.elements.password.value='';
-  returnToLogin('Cadastro criado. Aguarde a liberação da administradora para entrar.');
+  if(!result?.recovery_code){returnToLogin('Cadastro criado. Entre com seu apelido e senha.');return;}
+  showRecoveryReceipt(result.recovery_code,async()=>{
+    const loading=window.pvLoading.begin('Preparando sua Vila…');
+    try{const profile=await api('login',{username:data.nickname,password:data.password});
+      accountPanel.hidden=true;enterOnline(profile);}
+    catch(error){returnToLogin('Conta criada. Entre com seu apelido e senha.');}
+    finally{data.password='';data.repeat='';window.pvLoading.end(loading);}
+  });
 });
 bindAccountForm(resetPasswordForm,async data=>{
   if (data.password!==data.repeat) throw new Error('As senhas precisam ser iguais.');
-  await api(resetWithOldLink?'student-reset':'student-reset-code',data);
+  const result=await api(resetWithOldLink?'student-reset':'student-reset-code',data);
   resetPasswordForm.reset();
   if (!resetWithOldLink) studentLogin.elements.username.value=data.nickname.trim();
   studentLogin.elements.password.value='';
   resetWithOldLink=false;
-  returnToLogin('Senha atualizada. Entre com a nova senha.');
+  if(result?.recovery_code)showRecoveryReceipt(result.recovery_code,()=>returnToLogin('Senha atualizada. Entre com a nova senha.'));
+  else returnToLogin('Senha atualizada. Entre com a nova senha.');
 });
 bindAccountForm(changeNicknameForm,async data=>{
   const profile=await api('student-nickname',data);
