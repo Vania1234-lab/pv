@@ -1,8 +1,8 @@
 'use strict';
-// V25.4 — public assets only. No account, HTML navigation or API payloads are stored.
+// V27 — public assets only. No account, HTML navigation or API payloads are stored.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v25-escola-viva-v26-fliperama-20261229';
+const CACHE = PREFIX + 'v25-escola-viva-v27-casa-20261230';
 const ART_CACHE=PREFIX+'immutable-art-v1';
 const at = path => new URL(path,SCOPE).href;
 const STATIC = [
@@ -22,6 +22,57 @@ const STATIC = [
 const STATIC_SET=new Set(STATIC);
 // Immutable resources have hashes built from their actual file bytes.
 const IMMUTABLE_SET=new Set([
+  "images/v27/item-air-gamer-7faadf457fa1.webp",
+  "images/v27/item-air-living-06626c0d018d.webp",
+  "images/v27/item-armchair-021028cac7cc.webp",
+  "images/v27/banheiro-cd6a747089fd.webp",
+  "images/v27/item-barbecue-796cde6e6243.webp",
+  "images/v27/item-barrel-a1329f0d95e2.webp",
+  "images/v27/item-bed-eb14997a16eb.webp",
+  "images/v27/item-bike-57786f4a112f.webp",
+  "images/v27/item-car-d9bb648ef969.webp",
+  "images/v27/casa-completa-7e76cea03278.webp",
+  "images/v27/casa-vazia-76666c6e212b.webp",
+  "images/v27/item-cooler-d1ffe3cf571e.webp",
+  "images/v27/item-curtain-1cd33f0ce08e.webp",
+  "images/v27/item-dining-0c9d8285ccbe.webp",
+  "images/v27/item-fan-4bc9d2938bb3.webp",
+  "images/v27/item-float-18fb955b6528.webp",
+  "images/v27/item-gamer-bed-4d789e9bed3a.webp",
+  "images/v27/item-gamer-chair-23cd7cc40a3c.webp",
+  "images/v27/item-gamer-desk-337f0ee3a972.webp",
+  "images/v27/item-gamer-rug-f4b2f862329c.webp",
+  "images/v27/item-garage-shelf-92f7e58177bc.webp",
+  "images/v27/item-garden-east-4d99e0e64268.webp",
+  "images/v27/item-garden-entry-2f81efc20cc3.webp",
+  "images/v27/item-garden-front-4dcdec34aad6.webp",
+  "images/v27/item-lamp-5c0a889b9434.webp",
+  "images/v27/item-laundry-shelf-49279a5f9f80.webp",
+  "images/v27/item-loungers-44fe81ad0555.webp",
+  "images/v27/item-motorbike-79cd1de16e57.webp",
+  "images/v27/item-neon-9878d201f5ff.webp",
+  "images/v27/item-ottoman-a0d4cc6c1fee.webp",
+  "images/v27/item-outdoor-shelf-d9f49f671d47.webp",
+  "images/v27/item-outdoor-stove-edcbee24eb68.webp",
+  "images/v27/item-palms-c4cf96f73981.webp",
+  "images/v27/item-picnic-2806f9d97bab.webp",
+  "images/v27/item-pot-1-13114b13be3b.webp",
+  "images/v27/item-pot-2-c24f6ae22ef4.webp",
+  "images/v27/item-pot-3-7d3fe5a244c1.webp",
+  "images/v27/item-pot-4-6d2d5bac475b.webp",
+  "images/v27/item-rug-bfbd58ebd828.webp",
+  "images/v27/item-sofa-8378c54a6757.webp",
+  "images/v27/item-stove-ff1703cc26ea.webp",
+  "images/v27/item-table-272d9167da73.webp",
+  "images/v27/item-toolbox-4a0219d969b7.webp",
+  "images/v27/item-tree-1d6656dcde97.webp",
+  "images/v27/item-tropical-e50d99946c8a.webp",
+  "images/v27/item-tv-5d908f208aa5.webp",
+  "images/v27/item-umbrella-c763def2c275.webp",
+  "images/v27/item-upper-cabinets-20719462da9a.webp",
+  "images/v27/item-wardrobe-2d5475ec5633.webp",
+  "images/v27/item-washer-9e6f078d7819.webp",
+
   'images/v25/pv-escola-a17496dba4df.webp',
   'images/v26/pv-fliperama-3a13b2d6efbe.webp',
   "images/v24/capa-retrato-fec832b66f78.webp",
