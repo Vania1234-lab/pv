@@ -2,11 +2,12 @@
 // V25.4 — public assets only. No account, HTML navigation or API payloads are stored.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v25-escola-viva-v25-4-audio-20261229';
+const CACHE = PREFIX + 'v25-escola-viva-v26-fliperama-20261229';
 const ART_CACHE=PREFIX+'immutable-art-v1';
 const at = path => new URL(path,SCOPE).href;
 const STATIC = [
   'pv-audio.js?v=25.4',
+  'pv-arcade-hall-v26.js?v=26','pv-arcade-hall-v26.css?v=26','pv-room-art-v25-1.js?v=26',
   'pv-audio.js?v=25.3','pv-audio.css?v=25.3',
   'pv-room-art-v25-1.js?v=25.1','pv-room-art-v25-1.css?v=25.1',
   'pv-cafe-v21.js?v=25.1','pv-bank-v23.js?v=25.1','pv-museum-v23.js?v=25.1','pv-school-v25.js?v=25.1',
@@ -22,6 +23,7 @@ const STATIC_SET=new Set(STATIC);
 // Immutable resources have hashes built from their actual file bytes.
 const IMMUTABLE_SET=new Set([
   'images/v25/pv-escola-a17496dba4df.webp',
+  'images/v26/pv-fliperama-3a13b2d6efbe.webp',
   "images/v24/capa-retrato-fec832b66f78.webp",
   "images/v24/capa-paisagem-6ae27e733aa7.webp",
   "images/v24/vila-noite-256f4581bc6f.webp",
