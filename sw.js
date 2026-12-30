@@ -1,10 +1,13 @@
 'use strict';
-// V24 — public assets only. No account, HTML navigation or API payloads are stored.
+// V25.1 — public assets only. No account, HTML navigation or API payloads are stored.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v25-escola-viva-20261229';
+const CACHE = PREFIX + 'v25-escola-viva-v25-1-art-20261229';
+const ART_CACHE=PREFIX+'immutable-art-v1';
 const at = path => new URL(path,SCOPE).href;
 const STATIC = [
+  'pv-room-art-v25-1.js?v=25.1','pv-room-art-v25-1.css?v=25.1',
+  'pv-cafe-v21.js?v=25.1','pv-bank-v23.js?v=25.1','pv-museum-v23.js?v=25.1','pv-school-v25.js?v=25.1',
   'pv-school-v25.js?v=25','pv-school-v25.css?v=25',
   'pv-cafe-v21.js?v=24','pv-bank-v23.js?v=24','pv-museum-v23.js?v=24','pv-commercial.js?v=24',
   'pv-museum-v23.js', 'pv-museum-v23.css', 'images/pv-museu-v23.png',
@@ -94,20 +97,31 @@ const CORE=['offline.html','manifest.webmanifest','icons/pv-192.png','icons/pv-5
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE.map(url=>new Request(url,{cache:'reload'})))));
 });
+const publicResponse=response=>response?.status===200&&!response.redirected&&response.type==='basic';
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{
   const keys=await caches.keys();
-  await Promise.all(keys.filter(key=>key.startsWith(PREFIX)&&key!==CACHE).map(key=>caches.delete(key)));
+  // Migrate only explicitly allowlisted, content-hashed graphics from older game caches.
+  // Keep this immutable store across updates, rather than downloading unchanged art again.
+  const oldKeys=keys.filter(key=>key.startsWith(PREFIX)&&key!==CACHE&&key!==ART_CACHE);
+  let art=null;
+  try{art=await caches.open(ART_CACHE);}catch{}
+  if(art){
+   for(const key of oldKeys){
+    try{
+     const old=await caches.open(key);
+     for(const url of IMMUTABLE_SET){
+      if(await art.match(url))continue;
+      const response=await old.match(url);
+      if(publicResponse(response))await art.put(url,response);
+     }
+     await caches.delete(key);
+    }catch{/* Retain the former cache on a storage or migration failure. */}
+   }
+  }
   await self.clients.claim();
  })());
 });
-async function remember(cache,request,response){
- // Do not cache partial responses, errors, redirects, or opaque responses.
- if(response.status===200&&!response.redirected&&response.type==='basic'){
-  try{await cache.put(request,response.clone());}catch{/* quota or storage failure must not break the game */}
- }
- return response;
-}
 self.addEventListener('fetch',event=>{
  const request=event.request;
  if(request.method!=='GET'||request.headers.has('Range'))return;
@@ -121,17 +135,22 @@ self.addEventListener('fetch',event=>{
  }
  const immutable=IMMUTABLE_SET.has(url.href);
  if(!immutable&&!STATIC_SET.has(url.href))return;
- event.respondWith((async()=>{
-  const cache=await caches.open(CACHE).catch(()=>null);
+ let write=Promise.resolve();
+ const responseTask=(async()=>{
+  const cache=await caches.open(immutable?ART_CACHE:CACHE).catch(()=>null);
   if(immutable&&cache){
    const hit=await cache.match(request).catch(()=>null);
    if(hit)return hit;
   }
   try{
    const response=await fetch(request);
-   return cache?remember(cache,request,response):response;
+   // Stream the actual image to the renderer without waiting for disk cache writes.
+   if(cache&&publicResponse(response))write=cache.put(request,response.clone()).catch(()=>{});
+   return response;
   }catch{
    return (cache&&await cache.match(request).catch(()=>null))||Response.error();
   }
- })());
+ })();
+ event.respondWith(responseTask);
+ event.waitUntil?.(responseTask.then(()=>write).catch(()=>{}));
 });

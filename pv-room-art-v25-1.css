@@ -1,0 +1,16 @@
+/* A themed waiting room instead of displaying a low-detail provisional background. */
+#modal.cafe-expanded[open] .pv-room-loading{
+ min-height:100%;height:100%;display:grid;place-content:center;justify-items:center;
+ gap:14px;padding:24px;text-align:center;color:#ffebbc;
+ background:radial-gradient(ellipse at center,#2d5140,#142e25 72%);
+}
+#modal .pv-room-loading h2{font-size:clamp(1.15rem,4vw,1.6rem);margin:0;color:#ffe4a4}
+#modal .pv-room-loading p{font-size:1rem;line-height:1.5;margin:0;max-width:40ch;color:#f5e6c2}
+#modal .pv-room-loading .pv-room-loading-bar{
+ width:min(250px,70vw);height:7px;border-radius:8px;overflow:hidden;
+ background:#0e241d;border:1px solid #a98b51
+}
+#modal .pv-room-loading-bar span{display:block;width:38%;height:100%;background:#f6d184;animation:pv-room-load 1.2s ease-in-out infinite alternate}
+@keyframes pv-room-load{0%{transform:translateX(-25%)}100%{transform:translateX(200%)}}
+#modal .pv-room-loading button{min-height:52px;min-width:180px}
+@media(prefers-reduced-motion:reduce){#modal .pv-room-loading-bar span{animation:none;width:100%}}

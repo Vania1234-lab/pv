@@ -102,9 +102,9 @@ function mount(o){
  let route=[],routeTarget=null,cameraFollow=true,zoom=0,overview=false;
  let pendingSeat=null,seated=null,seatTimer=null;
  const abort=new AbortController(),keys=new Set(),events={signal:abort.signal};
- const base=sceneArt(),avatar=document.createElement('canvas');avatar.width=96;avatar.height=120;
- let background=null;
- if(typeof Image==='function'){const photo=new Image();photo.onload=()=>{if(active)background=photo;};photo.onerror=()=>{};photo.src='./images/v25/pv-escola-a17496dba4df.webp';}
+ const base=o.roomArt?.background?null:sceneArt(),avatar=document.createElement('canvas');avatar.width=96;avatar.height=120;
+ let background=o.roomArt?.background||null;
+ if(!background&&typeof Image==='function'){const photo=new Image();photo.onload=()=>{if(active)background=photo;};photo.onerror=()=>{};photo.src='./images/v25/pv-escola-a17496dba4df.webp';}
  const residents=patrols.map(makePatrol),classmates=occupied.map(spec=>({spec,x:spec.x,y:spec.y,pose:'',sprite:document.createElement('canvas')}));
  for(const r of classmates){r.sprite.width=96;r.sprite.height=120;}
  for(const r of residents){r.sprite=document.createElement('canvas');r.sprite.width=96;r.sprite.height=120;}
