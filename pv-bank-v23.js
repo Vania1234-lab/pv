@@ -128,9 +128,9 @@ function mount(o){
  let vx=0,vy=0,walkBlend=0,routeSpeed=0;
  let route=[],routeTarget=null,cameraFollow=true,zoom=0,overview=false;
  const abort=new AbortController(),keys=new Set(),events={signal:abort.signal};
- const base=sceneArt(),avatar=document.createElement('canvas');avatar.width=96;avatar.height=120;
- let background=null,staffArt=null;
- if(typeof Image==='function'){const photo=new Image();photo.onload=()=>{if(active)background=photo;};photo.onerror=()=>{};photo.src='./images/v24/pv-banco-v23-bc48f0f5b881.webp';const staffPhoto=new Image();staffPhoto.onload=()=>{if(active)staffArt=staffPhoto;};staffPhoto.onerror=()=>{};staffPhoto.src='./images/v24/pv-banco-funcionarios-v23-0b288069809e.webp';}
+ const base=o.roomArt?.background?null:sceneArt(),avatar=document.createElement('canvas');avatar.width=96;avatar.height=120;
+ let background=o.roomArt?.background||null,staffArt=o.roomArt?.staff||null;
+ if(typeof Image==='function'){if(!background){const photo=new Image();photo.onload=()=>{if(active)background=photo;};photo.onerror=()=>{};photo.src='./images/v24/pv-banco-v23-bc48f0f5b881.webp';}if(!staffArt){const staffPhoto=new Image();staffPhoto.onload=()=>{if(active)staffArt=staffPhoto;};staffPhoto.onerror=()=>{};staffPhoto.src='./images/v24/pv-banco-funcionarios-v23-0b288069809e.webp';}}
  const residents=[...seatedSpecs.map(makeSeated),...patrols.map(makePatrol)];
  const staff=staffSpecs.map(makeStaff),manager=staff.find(r=>r.manager);
  for(const r of residents){r.sprite=document.createElement('canvas');r.sprite.width=96;r.sprite.height=120;}

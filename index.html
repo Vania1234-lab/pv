@@ -902,6 +902,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <link rel="stylesheet" href="./pv-bank-v23.css">
 <link rel="stylesheet" href="./pv-museum-v23.css">
 <link rel="stylesheet" href="./pv-school-v25.css?v=25">
+<link rel="stylesheet" href="./pv-room-art-v25-1.css?v=25.1">
 </head>
 <body>
 <div id="pvLoadingScreen" class="pv-loading-screen" role="status" aria-live="polite">
@@ -1155,10 +1156,11 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <div id="content"></div>
 </dialog>
 <script src="./pv-audio.js"></script>
-<script src="./pv-cafe-v21.js?v=24"></script>
-<script src="./pv-bank-v23.js?v=24"></script>
-<script src="./pv-museum-v23.js?v=24"></script>
-<script src="./pv-school-v25.js?v=25"></script>
+<script src="./pv-room-art-v25-1.js?v=25.1"></script>
+<script src="./pv-cafe-v21.js?v=25.1"></script>
+<script src="./pv-bank-v23.js?v=25.1"></script>
+<script src="./pv-museum-v23.js?v=25.1"></script>
+<script src="./pv-school-v25.js?v=25.1"></script>
 <script src="./pv-school-v11.js"></script>
 <script id="pvIdleController">
 /* PV Game V11.3 — saída por inatividade no cliente.
@@ -2184,6 +2186,7 @@ function positionAvatar([x,y]) {
   )?.[0] ?? null;
   if (nearby === nearDoor) return;
   nearDoor = nearby;
+  if(nearDoor&&player()&&!game.hidden)window.pvRoomArtV251?.hint(nearDoor);
   updateMapEntrance();
   for (const [key,element] of destinationButtons) element.classList.toggle('near',key===nearDoor);
 }
@@ -2413,7 +2416,7 @@ const SCHOOL_SUBJECTS=[
 let schoolRequest=0;
 let schoolController=null,schoolOpenVersion=0;
 function schoolContent(){return schoolController?.studyRoot||content;}
-function disposeSchool(){schoolOpenVersion++;schoolRequest++;schoolController?.dispose();schoolController=null;}
+function disposeSchool(){cancelPendingRoomArt('school');schoolOpenVersion++;schoolRequest++;schoolController?.dispose();schoolController=null;}
 function schoolName(key){return SCHOOL_SUBJECTS.find(s=>s.key===key)?.label||'Escola';}
 async function schoolApi(subject,action,index=null,choice=null,attempt=null){
  const result=await api('play/school-subject',{p_subject:subject,p_action:action,p_index:index,p_choice:choice,p_attempt:attempt});
@@ -3161,58 +3164,128 @@ function openAntibullying(){
  antiApi('open').then(data=>{if(data.snapshot&&player())accept(data.snapshot);render(data);}).catch(error=>{if(alive())root.replaceChildren(block('p',error.message,'notice'),button('Tentar novamente',openAntibullying,'primary'));});
 }
 
+
+// No provisional background during a normal entrance. Only public, hashed art is requested.
+const ROOM_ART_CANCELLED=Symbol('room-art-cancelled');
+let pendingRoomArt=null;
+function cancelPendingRoomArt(key){
+ const task=pendingRoomArt;
+ if(task?.key===key){pendingRoomArt=null;task.cancel();task.session?.release();}
+}
+function requestRoomArt(key){
+ return window.pvRoomArtV251?.load(key,'high').then(art=>({art}),error=>({error}))||Promise.resolve({art:null});
+}
+function roomLoadingPanel(){
+ const panel=block('section','','pv-room-loading');
+ panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');
+ const bar=block('div','','pv-room-loading-bar');bar.setAttribute('aria-hidden','true');bar.append(block('span'));
+ panel.append(block('h2','Preparando o ambiente…'),block('p','Carregando a arte original em alta qualidade.'),bar);
+ content.replaceChildren(panel);
+}
+async function awaitRoomArt(key,request,current,session){
+ const task={key,session,cancel:null};
+ const cancelled=new Promise(resolve=>{task.cancel=()=>resolve(ROOM_ART_CANCELLED);});
+ pendingRoomArt=task;
+ if(!window.pvRoomArtV251?.peek(key))roomLoadingPanel();
+ for(;;){
+  const result=await Promise.race([request,cancelled]);
+  if(result===ROOM_ART_CANCELLED||!current()||!modal.open){
+   if(pendingRoomArt===task)cancelPendingRoomArt(key);return ROOM_ART_CANCELLED;
+  }
+  if(!result.error){pendingRoomArt=null;return result.art;}
+  const panel=block('section','','pv-room-loading');
+  const action=new Promise(resolve=>{
+   panel.append(block('h2','Imagem indisponível'),block('p','A conexão não conseguiu trazer a arte original. Você pode tentar novamente ou entrar temporariamente no modo simples.'),
+    button('Tentar novamente',()=>resolve('retry'),'primary'),button('Entrar no modo simples',()=>resolve('simple')));
+  });
+  content.replaceChildren(panel);
+  const choice=await Promise.race([action,cancelled]);
+  if(choice===ROOM_ART_CANCELLED||!current()||!modal.open){
+   if(pendingRoomArt===task)cancelPendingRoomArt(key);return ROOM_ART_CANCELLED;
+  }
+  if(choice==='simple'){pendingRoomArt=null;return null;}
+  roomLoadingPanel();request=requestRoomArt(key);
+ }
+}
+function primeRoomArt(){
+ window.pvRoomArtV251?.prime(()=>{
+  const night=document.querySelector('#world > img'),day=byId('pvDayMap');
+  return !game.hidden&&!modal.open&&
+   !!night?.complete&&!!night?.naturalWidth&&!!day?.complete&&!!day?.naturalWidth;
+ });
+}
 let cafeController=null,cafeOpenVersion=0;
-function disposeCafe(){cafeOpenVersion++;cafeController?.dispose();cafeController=null;}
+function disposeCafe(){cancelPendingRoomArt('cafe');cafeOpenVersion++;cafeController?.dispose();cafeController=null;}
 async function openCafe(){
  const version=++cafeOpenVersion;
  if(!window.pvCafeV21){if(!modal.open)modal.showModal();content.append(block('p','Atualize o aplicativo para carregar o café.','notice'));return;}
  // Request fullscreen synchronously from the entrance gesture, before
  // showing the dialog, so the dialog is placed above the fullscreen root.
- const session=await window.pvCafeV21.prepareFullscreen?.();
+ const fullscreenTask=window.pvCafeV21.prepareFullscreen?.();
+ const artRequest=requestRoomArt('cafe');
+ const session=await fullscreenTask;
  if(version!==cafeOpenVersion){session?.release();return;}
  try{
   modal.classList.add('cafe-expanded');
   if(!modal.open)modal.showModal();
-  cafeController=window.pvCafeV21.mount({root:content,modal,api:(action,input)=>api('play/cafe',{p_action:action,p_input:input}),onSnapshot:s=>{if(player())accept(s);},paintAvatar:paintStudentPose,paintNpc:paintStudentPose,exit:()=>modal.close(),nickname:avatarName.textContent,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session});
+  const roomArt=await awaitRoomArt('cafe',artRequest,()=>version===cafeOpenVersion,session);
+  if(roomArt===ROOM_ART_CANCELLED)return;
+  if(version!==cafeOpenVersion||!modal.open){session?.release();return;}
+  cafeController=window.pvCafeV21.mount({root:content,modal,roomArt,api:(action,input)=>api('play/cafe',{p_action:action,p_input:input}),onSnapshot:s=>{if(player())accept(s);},paintAvatar:paintStudentPose,paintNpc:paintStudentPose,exit:()=>modal.close(),nickname:avatarName.textContent,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session});
  }catch(error){session?.release();modal.classList.remove('cafe-expanded');if(!modal.open)modal.showModal();content.replaceChildren(block('p','Não foi possível abrir o café. Tente entrar novamente.','notice'));}
 }
 let bankController=null,bankOpenVersion=0;
-function disposeBank(){bankOpenVersion++;bankController?.dispose();bankController=null;}
+function disposeBank(){cancelPendingRoomArt('bank');bankOpenVersion++;bankController?.dispose();bankController=null;}
 async function openBank(){
  const version=++bankOpenVersion,initialStation=focusDestination===billAlert?'bills':null;
  const legacy=()=>{modal.classList.remove('cafe-expanded','bank-expanded');if(!modal.open)modal.showModal();void renderBank();};
  if(!window.pvBankV23||!window.pvCafeV21){legacy();return;}
- const session=await window.pvCafeV21.prepareFullscreen?.();
+ const fullscreenTask=window.pvCafeV21.prepareFullscreen?.();
+ const artRequest=requestRoomArt('bank');
+ const session=await fullscreenTask;
  if(version!==bankOpenVersion){session?.release();return;}
  try{
   modal.classList.add('cafe-expanded','bank-expanded');
   if(!modal.open)modal.showModal();
-  bankController=window.pvBankV23.mount({root:content,modal,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session,renderAccount:renderBank,initialStation});
+  const roomArt=await awaitRoomArt('bank',artRequest,()=>version===bankOpenVersion,session);
+  if(roomArt===ROOM_ART_CANCELLED)return;
+  if(version!==bankOpenVersion||!modal.open){session?.release();return;}
+  bankController=window.pvBankV23.mount({root:content,modal,roomArt,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session,renderAccount:renderBank,initialStation});
  }catch(error){session?.release();legacy();}
 }
 let museumController=null,museumOpenVersion=0;
-function disposeMuseum(){museumOpenVersion++;museumController?.dispose();museumController=null;}
+function disposeMuseum(){cancelPendingRoomArt('museum');museumOpenVersion++;museumController?.dispose();museumController=null;}
 async function openMuseum(){
  const version=++museumOpenVersion;
  if(!window.pvMuseumV23||!window.pvCafeV21){if(!modal.open)modal.showModal();content.append(block('p','Atualize o aplicativo para abrir o museu.','notice'));return;}
- const session=await window.pvCafeV21.prepareFullscreen?.();
+ const fullscreenTask=window.pvCafeV21.prepareFullscreen?.();
+ const artRequest=requestRoomArt('museum');
+ const session=await fullscreenTask;
  if(version!==museumOpenVersion){session?.release();return;}
  try{
   modal.classList.add('cafe-expanded','museum-expanded');
   if(!modal.open)modal.showModal();
-  museumController=window.pvMuseumV23.mount({root:content,modal,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session});
+  const roomArt=await awaitRoomArt('museum',artRequest,()=>version===museumOpenVersion,session);
+  if(roomArt===ROOM_ART_CANCELLED)return;
+  if(version!==museumOpenVersion||!modal.open){session?.release();return;}
+  museumController=window.pvMuseumV23.mount({root:content,modal,roomArt,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session});
  }catch(error){session?.release();modal.classList.remove('cafe-expanded','museum-expanded');if(!modal.open)modal.showModal();content.replaceChildren(block('p','Não foi possível abrir o museu. Tente novamente.','notice'));}
 }
 async function openSchoolRoom(){
  const version=++schoolOpenVersion;
  const legacy=()=>{modal.classList.remove('cafe-expanded','school-expanded');if(!modal.open)modal.showModal();void refreshSchool();};
  if(!window.pvSchoolV25||!window.pvCafeV21){legacy();return;}
- const session=await window.pvCafeV21.prepareFullscreen?.();
+ const fullscreenTask=window.pvCafeV21.prepareFullscreen?.();
+ const artRequest=requestRoomArt('school');
+ const session=await fullscreenTask;
  if(version!==schoolOpenVersion){session?.release();return;}
  try{
   modal.classList.add('cafe-expanded','school-expanded');
   if(!modal.open)modal.showModal();
-  schoolController=window.pvSchoolV25.mount({root:content,modal,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session,onStudy:()=>refreshSchool(),onStand:()=>{schoolRequest++;byId('dialogTitle').textContent='Escola';}});
+  const roomArt=await awaitRoomArt('school',artRequest,()=>version===schoolOpenVersion,session);
+  if(roomArt===ROOM_ART_CANCELLED)return;
+  if(version!==schoolOpenVersion||!modal.open){session?.release();return;}
+  schoolController=window.pvSchoolV25.mount({root:content,modal,roomArt,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session,onStudy:()=>refreshSchool(),onStand:()=>{schoolRequest++;byId('dialogTitle').textContent='Escola';}});
  }catch(error){session?.release();schoolController=null;legacy();}
 }
 function setRoomBackLabel(key) {
@@ -4768,6 +4841,7 @@ for (const key of ['school','bank','shop','house','museum','square','arcade','an
   nav.append(tileArt,tileCaption);
   byId('world').append(pin);
   guideNav.append(nav);
+  for(const control of [pin,nav]){control.addEventListener('pointerenter',()=>window.pvRoomArtV251?.hint(key));control.addEventListener('focus',()=>window.pvRoomArtV251?.hint(key));}
   destinationButtons.push([key,pin],[key,nav]);
 }
 async function exitGame(){
@@ -4838,6 +4912,7 @@ modal.addEventListener('close',()=>{
   selectionButtons[1].length=0;
   focusDestination?.focus();
   void refreshBillAlert();
+  if(!game.hidden)primeRoomArt();
 });
 function installMovableStick(control,container,key,canStart,options={}){
   const grip=block('button','⠿','joystick-grip');
@@ -5126,6 +5201,7 @@ function showVillage() {
   game.hidden = false;
   loadVillageArt();
   loadSpriteSheets();
+  primeRoomArt();
   window.pvCommercial?.start();
   update();
   positionAvatar(spawn);
@@ -5321,6 +5397,11 @@ function openLoginScreen(){
   loadVillageArt();
   gameCover.hidden=true;
   opening.hidden=false;
+  if(window.pvRoomArtV251?.canSpeculate()){
+   const night=document.querySelector('#world > img'),day=byId('pvDayMap');
+   const prepareDay=()=>{if(!opening.hidden||!game.hidden)loadCriticalImage(day,day.dataset.vilaSrc);};
+   if(night.complete&&night.naturalWidth)setTimeout(prepareDay,800);else night.addEventListener('load',()=>setTimeout(prepareDay,800),{once:true});
+  }
 }
 function openFromCover(){
   if(gameCover.hidden)return;
