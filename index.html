@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Projeto de Vida — Piloto da Vila Mérit</title>
 <style id="pvLoadingStyles">
 .pv-loading-screen{position:fixed;inset:0;z-index:9999;isolation:isolate;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 42%,#37533a,#142b24 60%,#0b1917);color:#ffe9bc;font-family:ui-monospace,monospace}
@@ -903,6 +903,24 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <link rel="stylesheet" href="./pv-museum-v23.css">
 <link rel="stylesheet" href="./pv-school-v25.css?v=25">
 <link rel="stylesheet" href="./pv-room-art-v25-1.css?v=25.1">
+<style id="pvMobileCameraV252">
+/* Page gestures never compete with game gestures; UI/dialogs remain scrollable. */
+button, a, summary, input, select, textarea{touch-action:manipulation}
+#game.playing:not([hidden]){position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
+#game.playing .map-area,#game.playing #map{width:100%;height:100%;overflow:hidden}
+#game.playing #map{isolation:isolate;touch-action:none}
+#game.playing #guide{z-index:20;touch-action:manipulation}
+#mapReset{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 70px);z-index:20;min-height:48px;min-width:104px;padding:7px 10px;display:flex;justify-content:center;align-items:center;gap:6px;background:#243c31f5;color:#ffe7ab;border:2px solid #d3b273;border-radius:9px;box-shadow:0 3px 8px #0008;touch-action:manipulation;font-weight:800}
+#mapReset span{font-size:1.2rem;line-height:1}
+#game.playing #storageNotice{max-width:calc(100% - 152px)}
+@media(pointer:coarse),(max-width:700px){
+  /* Avoid iOS zooming on focused fields. Text outside the live game can still be zoomed. */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
+  #game.playing #guide{min-width:104px;min-height:58px}
+  #mapReset{top:calc(max(10px,env(safe-area-inset-top)) + 68px)}
+}
+@media(max-width:390px){#mapReset{min-width:90px}}
+</style>
 </head>
 <body>
 <div id="pvLoadingScreen" class="pv-loading-screen" role="status" aria-live="polite">
@@ -1093,6 +1111,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <button id="mapEnter" class="map-enter primary" type="button" hidden>Entrar</button>
 <button id="billAlert" class="map-bill-alert" type="button" aria-haspopup="dialog" aria-label="Consultar contas da casa no Banco" hidden><span class="bill-icon" id="billAlertIcon" aria-hidden="true">📬</span><span id="billAlertCount" class="bill-count" aria-hidden="true" hidden></span><span class="bill-copy" aria-live="polite"><strong id="billAlertTitle">Contas da casa</strong><small id="billAlertDetail">Consultar no Banco</small></span></button>
 <button id="guide" class="map-menu" type="button" aria-label="Menu da vila" aria-haspopup="dialog" hidden><span aria-hidden="true">☰</span><b>Menu</b></button>
+<button id="mapReset" type="button" aria-label="Restaurar câmera e seguir personagem" hidden><span aria-hidden="true">⌖</span> Centralizar</button>
 </div>
 </div>
 <section class="welcome" id="welcome">
@@ -1137,7 +1156,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <button id="follow" type="button" aria-pressed="true">Seguir personagem</button>
 <button id="overview" type="button">Ver vila toda</button>
 </div>
-<p class="guide-note">Use a alavanca, as setas ou WASD para andar. Segure e arraste a aba ⠿ da alavanca para mudar sua posição. Arraste o mapa para explorar e use a pinça ou a roda do mouse para ajustar o zoom.</p>
+<p class="guide-note">Use a alavanca, as setas ou WASD para andar. Segure e arraste a aba ⠿ da alavanca para mudar sua posição. Arraste o mapa para explorar e use a pinça, os botões +/− ou a roda do mouse para ajustar o zoom. Use Centralizar para voltar ao personagem.</p>
 </details>
 <p id="menuNotice" class="guide-note" role="status" hidden></p>
 </div>
@@ -2140,6 +2159,7 @@ function update() {
   const state = player();
   byId('game').classList.toggle('playing',!!state);
   guide.hidden = !state;
+  byId("mapReset").hidden = !state;
   byId("mapWallet").hidden = !state;
   billAlert.hidden = !state?.rented;
   joystick.hidden = !state;
@@ -2213,7 +2233,7 @@ function renderCamera() {
   world.style.setProperty('--pin-scale',1/zoom);
   world.style.visibility = 'visible';
   byId('zoomLevel').textContent = Math.round(zoom*100)+'%';
-  byId('zoomOut').disabled = zoom <= coverZoom()+.001;
+  byId('zoomOut').disabled = zoom <= fitZoom()+.001;
   byId('zoomIn').disabled = zoom >= maxZoom()-.001;
   byId('follow').setAttribute('aria-pressed',String(camera.follow));
 }
@@ -2242,7 +2262,8 @@ function followPlayer(restoreZoom = false) {
   renderCamera();
 }
 function zoomMap(zoom, x = viewport.clientWidth/2, y = viewport.clientHeight/2, fromX = x, fromY = y) {
-  zoom = Math.max(coverZoom(),Math.min(maxZoom(),zoom));
+  if (!Number.isFinite(zoom)||!camera.zoom||!viewport.clientWidth||!viewport.clientHeight) return;
+  zoom = Math.max(fitZoom(),Math.min(maxZoom(),zoom));
   const ratio = zoom/camera.zoom;
   camera.x = x-(fromX-camera.x)*ratio;
   camera.y = y-(fromY-camera.y)*ratio;
@@ -2383,7 +2404,15 @@ function schedule() {
 function releaseStick() {
   resetAnalogStick(joystick,stick);
 }
+function clearMapGesture() {
+  const captured=[...mapPointers.keys()];
+  mapPointers.clear();
+  gesture=null;dragging=false;
+  viewport.classList.remove('dragging');
+  for(const id of captured) if(viewport.hasPointerCapture?.(id))viewport.releasePointerCapture(id);
+}
 function stopMovement() {
+  clearMapGesture();
   releaseStick();
   clearRoute();
   keys.clear();
@@ -4910,7 +4939,7 @@ modal.addEventListener('close',()=>{
   if (!modal.open) disposeHouse();
   stopMovement();
   selectionButtons[1].length=0;
-  focusDestination?.focus();
+  focusDestination?.focus({preventScroll:true});
   void refreshBillAlert();
   if(!game.hidden)primeRoomArt();
 });
@@ -4926,7 +4955,7 @@ function installMovableStick(control,container,key,canStart,options={}){
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   function bounds(){
     const w=control.offsetWidth,h=control.offsetHeight,W=container.clientWidth,H=container.clientHeight;
-    const left=8,top=Math.min(64,Math.max(16,H-h-16));
+    const left=8,top=Math.min(key==="vila"?150:64,Math.max(16,H-h-56));
     return {left,top,right:Math.max(left,W-w-8),bottom:Math.max(top,H-h-56)};
   }
   function apply(){
@@ -5038,28 +5067,54 @@ window.addEventListener('keydown',event=>{
   schedule();
 });
 window.addEventListener('keyup',event=>keys.delete(event.code || event.key.toLowerCase()));
+// Limit native page magnification only while the game is visible. The camera,
+ // with accessible +/- and reset controls, is the only zoom in live gameplay.
+const gameViewportMeta=document.querySelector('meta[name="viewport"]');
+const normalViewport=gameViewportMeta.content;
+function syncGameViewport(){
+  const playing=!game.hidden&&game.classList.contains('playing');
+  const next=playing?normalViewport+', maximum-scale=1, user-scalable=no':normalViewport;
+  if(gameViewportMeta.content!==next)gameViewportMeta.content=next;
+}
+new MutationObserver(syncGameViewport).observe(game,{attributes:true,attributeFilter:['hidden','class']});
+syncGameViewport();
+for(const type of ['gesturestart','gesturechange']){
+  document.addEventListener(type,event=>{
+    if(!game.hidden&&game.classList.contains('playing')&&event.cancelable)event.preventDefault();
+  },{passive:false});
+}
 window.addEventListener('blur',stopMovement);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopMovement(); });
 byId('zoomIn').addEventListener('click',()=>zoomMap(camera.zoom*1.25));
 byId('zoomOut').addEventListener('click',()=>zoomMap(camera.zoom/1.25));
+byId('mapReset').addEventListener('click',()=>{
+  if(!canMove())return;
+  stopMovement();followPlayer(true);viewport.focus({preventScroll:true});
+});
 byId('follow').addEventListener('click',()=>{
-  followPlayer();
+  followPlayer(true);
   menuModal.close();
 });
 byId('overview').addEventListener('click',()=>{
   showOverview();
   menuModal.close();
 });
+let previousMapSize=null;
 new ResizeObserver(()=>{
-  if (!opening.hidden) return;
+  if (!opening.hidden||game.hidden||!viewport.clientWidth||!viewport.clientHeight) return;
+  const size=[viewport.clientWidth,viewport.clientHeight];
+  const rotated=previousMapSize&&(previousMapSize[0]>previousMapSize[1])!==(size[0]>size[1]);
+  previousMapSize=size;
+  if (rotated) stopMovement();
   if (camera.overview || !player()) showOverview();
+  else if(rotated) followPlayer(true);
   else {
-    camera.zoom = Math.max(coverZoom(),Math.min(maxZoom(),camera.zoom));
+    camera.zoom = Math.max(fitZoom(),Math.min(maxZoom(),camera.zoom||playZoom()));
     renderCamera();
   }
 }).observe(viewport);
 viewport.addEventListener('wheel',event=>{
-  if (!canMove() || event.ctrlKey) return;
+  if (!canMove()) return;
   event.preventDefault();
   zoomMap(camera.zoom*(event.deltaY < 0 ? 1.13 : 1/1.13),...mapPoint(event));
 },{passive:false});
@@ -5090,6 +5145,7 @@ viewport.addEventListener('pointermove',event=>{
   pointer.point = mapPoint(event);
   if (mapPointers.size===2) {
     const next = pinchState();
+    if (!gesture) {gesture=next;return;}
     zoomMap(camera.zoom*next.distance/gesture.distance,next.x,next.y,gesture.x,gesture.y);
     gesture = next;
     return;
@@ -5098,7 +5154,6 @@ viewport.addEventListener('pointermove',event=>{
   if (!dragging && Math.hypot(x-pointer.start[0],y-pointer.start[1]) < 7) return;
   camera.follow = false;
   camera.overview = false;
-  if (camera.zoom < coverZoom()) zoomMap(coverZoom());
   camera.x += x-previous[0];
   camera.y += y-previous[1];
   dragging = true;

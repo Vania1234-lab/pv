@@ -1,8 +1,8 @@
 'use strict';
-// V25.1 — public assets only. No account, HTML navigation or API payloads are stored.
+// V25.2 — public assets only. No account, HTML navigation or API payloads are stored.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v25-escola-viva-v25-1-art-20261229';
+const CACHE = PREFIX + 'v25-escola-viva-v25-2-mobile-camera-20261229';
 const ART_CACHE=PREFIX+'immutable-art-v1';
 const at = path => new URL(path,SCOPE).href;
 const STATIC = [
