@@ -5,7 +5,8 @@ const sources=Object.freeze({
  school:{background:'./images/v25/pv-escola-a17496dba4df.webp'},
  cafe:{background:'./images/v24/pv-cafe-v22-5c4881d92109.webp'},
  bank:{background:'./images/v24/pv-banco-v23-bc48f0f5b881.webp',staff:'./images/v24/pv-banco-funcionarios-v23-0b288069809e.webp'},
- museum:{background:'./images/v24/pv-museu-v23-a96621d2a5a5.webp'}
+ museum:{background:'./images/v24/pv-museu-v23-a96621d2a5a5.webp'},
+ arcade:{background:'./images/v26/pv-fliperama-3a13b2d6efbe.webp'}
 });
 const ready=new Map(),inflight=new Map(),warmed=new Set(),failedWarm=new Set();
 const nav=()=>window.navigator||{};
@@ -57,7 +58,7 @@ function load(key,priority='high'){
  inflight.set(key,task);return task.promise;
 }
 let timer=null,warming=false,hintKey=null,gate=()=>false,active=false;
-const order=['school','cafe','bank','museum'];
+const order=['school','cafe','bank','museum','arcade'];
 function schedule(delay){
  if(timer!==null||warming||!active)return;
  timer=setTimeout(()=>{timer=null;run();},delay);
