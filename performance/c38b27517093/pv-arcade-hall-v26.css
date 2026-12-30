@@ -1,0 +1,7 @@
+/* Salão V26: visual localizado, sem alterar os jogos ou outros ambientes. */
+#modal.arcade-hall-expanded[open] .cafe-stage{background:#221b39;border-color:#b27cae}
+#modal.arcade-hall-expanded[open] .cafe-panel{background:#f5e9dc;color:#29223e;border-color:#bd93bd}
+#modal.arcade-hall-expanded[open] .cafe-panel h2{color:#54335f}
+#modal.arcade-hall-expanded[open] .arcade-counter-balance{padding:12px;border-radius:6px;background:#e9d7ef;font-weight:bold}
+#modal.arcade-hall-expanded[open] .arcade-hall-tickets{position:absolute;top:76px;right:12px;z-index:3;background:#21182fec;border:2px solid #ddacdd;border-radius:7px;padding:9px 12px;color:#ffe8a0;font:bold 15px/1.1 monospace;pointer-events:none;box-shadow:0 3px #130e23}
+@media(max-width:600px){#modal.arcade-hall-expanded[open] .arcade-hall-tickets{top:110px;right:8px;font-size:13px;padding:7px 9px}}

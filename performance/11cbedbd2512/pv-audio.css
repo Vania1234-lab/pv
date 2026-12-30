@@ -1,0 +1,18 @@
+/* PV Game V25.3 — volume controls exclusively in the main menu. */
+#pvMenuSound{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0}
+#pvMenuSound .pv-audio-label{font-weight:800;color:#ffe7ac;font-size:1rem}
+#menuModal .pv-audio-controls{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ max-width:100%;padding:4px;background:#20352d;border:1px solid #c9a15a;
+ border-radius:6px;color:#fff0bb;box-shadow:0 2px 0 #14261c;white-space:nowrap;
+}
+#menuModal .pv-audio-controls button{
+ display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;
+ margin:0;padding:0;border:1px solid #9e773e;border-radius:5px;
+ color:#fff0bb;background:#344b38;box-shadow:none;font:800 19px/1 system-ui,sans-serif;
+ touch-action:manipulation;cursor:pointer;
+}
+#menuModal .pv-audio-controls button:hover{background:#52674a;color:#fff4ce}
+#menuModal .pv-audio-controls button:disabled{opacity:.45;cursor:default}
+#menuModal .pv-audio-controls button:focus-visible{outline:3px solid #ffe6a3;outline-offset:1px}
+#menuModal .pv-audio-value{min-width:42px;text-align:center;font-variant-numeric:tabular-nums;font-weight:800}

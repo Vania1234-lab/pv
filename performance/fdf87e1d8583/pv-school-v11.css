@@ -1,0 +1,68 @@
+/* PV11 — school dashboard: compact, responsive panels in the Vila's palette. */
+#modal .pv11-credit,#modal .pv11-graph,#modal .pv11-history-item{min-width:0;background:#fff3d6;border:2px solid #b99158;border-radius:6px;padding:12px;box-shadow:0 2px 0 #a37e44}
+#modal .pv11-credit{display:grid;gap:8px}
+#modal .pv11-credit h3,#modal .pv11-graph h3{margin:0}
+.pv11-credit-grid,.pv11-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#modal .pv11-stat{display:grid;align-content:start;gap:4px;padding:9px;background:#f9e7b9;border:1px solid #d1ac68;border-radius:5px;min-width:0;overflow-wrap:anywhere}
+#modal .pv11-stat span{font-size:.77rem;line-height:1.25;color:#594424}
+#modal .pv11-stat strong{font-size:clamp(1.1rem,4.5vw,1.8rem);line-height:1.12;color:#45311b;font-variant-numeric:tabular-nums}
+#modal .pv11-credit-remaining{background:#d6e6bd;border-color:#86a46d}
+#modal .pv11-credit-remaining strong,#modal .pv11-good,#modal .pv11-good strong{color:#245b35}
+#modal .pv11-bad,#modal .pv11-bad strong{color:#a02d29}
+#modal .pv11-coins strong,#modal .pv11-reward{color:#875717}
+#modal .pv11-credit-note,#modal .pv11-note{margin:0;font-size:.82rem;line-height:1.45;color:#64543b}
+#modal .pv11-credit-empty{margin:0;padding:9px;background:#fbe4c0;border-left:4px solid #b06925;color:#734618;font-weight:700;font-size:.87rem;line-height:1.4}
+#modal .pv11-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#modal .pv11-actions button{min-height:42px;padding:8px 12px}
+#modal .pv11-dashboard{display:grid;gap:12px;min-width:0}
+#modal .pv11-graph{display:grid;gap:12px}
+#modal .pv11-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.77rem}
+#modal .pv11-first-label{color:#845b28}
+#modal .pv11-final-label{color:#256340}
+#modal .pv11-subject-stat{display:grid;gap:6px;padding-bottom:9px;border-bottom:1px solid #e2c88e}
+#modal .pv11-subject-stat:last-child{border:0;padding-bottom:0}
+#modal .pv11-subject-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+#modal .pv11-subject-head span{font-size:.75rem;color:#665237}
+#modal .pv11-bar-row{display:grid;grid-template-columns:92px minmax(0,1fr) 38px;align-items:center;gap:6px;font-size:.76rem}
+#modal .pv11-bar-row strong{text-align:right}
+#modal .pv11-track{height:10px;background:#e4d1a4;overflow:hidden;border-radius:3px}
+#modal .pv11-first,#modal .pv11-final{height:100%;border-radius:3px}
+#modal .pv11-first{background:#b5843b}
+#modal .pv11-final{background:#3f8053}
+#modal .pv11-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#modal .pv11-field{display:grid;gap:4px;font-size:.8rem;font-weight:700;min-width:0}
+#modal .pv11-field input,#modal .pv11-field select{box-sizing:border-box;width:100%;min-width:0;padding:9px 7px;background:#fff6df;border:1px solid #b38a4a;color:#39291a;border-radius:4px;min-height:42px}
+#modal .pv11-filters .pv11-actions{grid-column:1/-1}
+#modal .pv11-history-list{display:grid;gap:8px;min-width:0}
+#modal .pv11-history-item{padding:0;overflow:hidden}
+#modal .pv11-history-item summary{display:grid;gap:6px;padding:12px;cursor:pointer;list-style:none;min-width:0}
+#modal .pv11-history-item summary::after{content:'＋ Consultar questão';font-weight:750;font-size:.78rem;color:#755624}
+#modal .pv11-history-item[open] summary::after{content:'− Fechar questão'}
+#modal .pv11-history-item summary::-webkit-details-marker{display:none}
+#modal .pv11-history-top{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#modal .pv11-tag{border:1px solid currentColor;border-radius:4px;padding:3px 6px;font-size:.71rem;font-weight:800}
+#modal .pv11-pending{color:#875b23}
+#modal .pv11-prompt{font-size:.92rem;overflow-wrap:anywhere;white-space:pre-wrap}
+#modal .pv11-history-item small{font-size:.75rem;color:#74603e}
+#modal .pv11-history-detail{display:grid;gap:10px;padding:12px;border-top:1px solid #d9b777;background:#fffaeb}
+#modal .pv11-history-detail p,#modal .pv11-history-detail h4{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#modal .pv11-options{display:grid;gap:6px;padding:0;margin:0;list-style:none}
+#modal .pv11-option{display:grid;gap:5px;padding:8px;border:1px solid #cfb681;border-radius:4px;background:#f8edcf;overflow-wrap:anywhere;white-space:pre-wrap}
+#modal .pv11-option-correct{background:#dceccf;border-color:#648b5c}
+#modal .pv11-option-tags{display:flex;gap:6px;flex-wrap:wrap;font-size:.72rem;font-weight:750}
+#modal .pv11-attempt-tag{color:#835823}
+#modal .pv11-correct-tag{color:#25613c}
+#modal .pv11-attempts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#modal .pv11-attempt-detail{display:grid;gap:4px;padding:8px;border:1px solid #d9c49b;border-radius:4px;font-size:.85rem}
+#modal .pv11-answer-key{color:#245b35;font-weight:750}
+#modal .pv11-explanation{padding:9px;background:#edf0d8;border-left:3px solid #7f9d5e}
+#modal .pv11-reward{font-weight:700;font-size:.9rem}
+#modal .pv11-pagination{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:420px){
+ #modal .pv11-credit,#modal .pv11-graph{padding:9px}
+ #modal .pv11-credit-grid{gap:4px}
+ #modal .pv11-stat{padding:6px}
+ #modal .pv11-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal .pv11-attempts{grid-template-columns:1fr}
+ #modal .pv11-history-item summary,#modal .pv11-history-detail{padding:9px}
+}
