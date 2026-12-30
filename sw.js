@@ -2,7 +2,7 @@
 // V29 — public assets only. No account, HTML navigation or API payloads are stored.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v25-escola-viva-v29-performance-20261230';
+const CACHE = PREFIX + 'v25-escola-viva-v30-murais-20261230';
 const ART_CACHE=PREFIX+'immutable-art-v1';
 const at = path => new URL(path,SCOPE).href;
 const STATIC = [

@@ -3827,7 +3827,7 @@ function attachHouseNeighborhood(stage){
 }
 
 const HOUSE_BATHROOM_REPAIR='./images/v27/banheiro-cd6a747089fd.webp';
-function renderHouse(state,visitorTo='',returnVisit=searchHouses) {
+function renderHouse(state,visitorTo='',returnVisit=searchHouses,visitorNotes=[]) {
   if (!state.rented) {
     content.append(block('p','A porta está trancada. Alugue sua casa para pegar a chave.'),button('Alugar minha casa',()=>visit('realtor',focusDestination),'primary'));
     return;
@@ -3923,7 +3923,8 @@ function renderHouse(state,visitorTo='',returnVisit=searchHouses) {
   if (visitorTo) {
     footer.classList.add('house-visit-actions');
     houseActions.append(button('Deixar recado',()=>writeGuestNote(visitorTo),'primary'),
-      button('Voltar às visitas',searchHouses));
+      button('Ver mural',()=>showPublishedHouseMural(visitorTo,visitorNotes,returnVisit)),
+      button('Voltar às visitas',returnVisit));
   } else {
     if (!owned.length) houseActions.append(button('Ir à Merit Magazine',()=>visit('shop',focusDestination),'primary'));
   }
@@ -4310,7 +4311,7 @@ async function openSquare(){
   input.placeholder='Deixe uma mensagem respeitosa…';label.append(input);
   const submit=block('button','Enviar por 2 Merit Coins','primary');submit.type='submit';
   const status=block('p','','notice');status.setAttribute('role','status');
-  form.append(label,block('small','Até 140 caracteres. A publicação depende da moderação. A taxa não é devolvida se o comentário for recusado.','muted'),submit,status);
+  form.append(label,block('small','Até 140 caracteres. A publicação depende da aprovação do destinatário. A taxa não é devolvida se o comentário for recusado.','muted'),submit,status);
   let lastMessage=null,requestId=null;
   form.addEventListener('submit',async e=>{
    e.preventDefault();if(submit.disabled)return;
@@ -4321,7 +4322,7 @@ async function openSquare(){
     const result=await squareApi('post',{nickname:target.nickname,message,fee:2,request_id:requestId});
     if(result?.queued!==true||result.fee!==2)throw new Error('Envio não confirmado. Tente novamente.');
     try{accept(result.snapshot);}catch{try{accept(await api('play'));}catch{}}
-    input.value='';label.hidden=true;submit.hidden=true;status.textContent='Comentário enviado! 2 Merit Coins descontados. Aguarda moderação.';
+    input.value='';label.hidden=true;submit.hidden=true;status.textContent='Comentário enviado! 2 Merit Coins descontados. Aguarda a aprovação do destinatário.';
    }catch(error){showError(status,error);submit.disabled=input.disabled=false;}
   });
   return form;
@@ -4351,15 +4352,37 @@ async function openSquare(){
     card.append(mural);list.append(card);
    });
    if(!data.ranking.length)list.append(block('p','A Praça ainda não tem acertos registrados. Resolva questões para entrar no ranking!','muted'));
+   const pendingCount=data.my_notes.filter(n=>n.status==='pending').length;
+   mine.querySelector('summary').textContent=pendingCount?'Recados para mim ('+pendingCount+' pendentes)':'Recados para mim';
+   if(pendingCount)mine.open=true;
    for(const n of data.my_notes){
     const item=renderNote(n);
-    item.append(block('small',n.status==='pending'?'Aguardando moderação':'Publicado','muted'));
-    const hide=button(n.status==='pending'?'Recusar comentário':'Retirar comentário',async()=>{
-     if(!confirm('Retirar este comentário do seu mural?'))return;
-     hide.disabled=true;
-     try{await squareApi('owner_hide',{id:n.id});await load();}catch(e){showError(notice,e);hide.disabled=false;}
-    });
-    item.append(hide);mineList.append(item);
+    item.append(block('small',n.status==='pending'?'Aguardando sua aprovação':'Publicado','muted'));
+    if(n.status==='pending'){
+      const approve=button('Aceitar e publicar',async()=>{
+        if(busy)return;
+        approve.disabled=hide.disabled=true;
+        try {
+          await squareApi('owner_review',{id:n.id,decision:'approved'});
+          await load();
+        } catch(e){showError(notice,e);approve.disabled=hide.disabled=false;}
+      },'primary');
+      const hide=button('Recusar comentário',async()=>{
+        if(busy||!confirm('Recusar este comentário?'))return;
+        approve.disabled=hide.disabled=true;
+        try{await squareApi('owner_review',{id:n.id,decision:'rejected'});await load();}
+        catch(e){showError(notice,e);approve.disabled=hide.disabled=false;}
+      });
+      item.append(approve,hide);
+    }else{
+      const hide=button('Retirar comentário',async()=>{
+        if(busy||!confirm('Retirar este comentário do seu mural?'))return;
+        hide.disabled=true;
+        try{await squareApi('owner_hide',{id:n.id});await load();}catch(e){showError(notice,e);hide.disabled=false;}
+      });
+      item.append(hide);
+    }
+    mineList.append(item);
    }
    if(!data.my_notes.length)mineList.append(block('p','Nenhum comentário recebido.','muted'));
    notice.textContent=data.ranking.length<5?'O ranking mostra até cinco moradores com pelo menos um acerto.':'Em caso de empate, a ordem é pelo apelido.';
@@ -4430,11 +4453,23 @@ async function openNeighborHouse(nickname,returnVisit=searchHouses) {
     if (!section.isConnected || !modal.open) return;
     content.replaceChildren();
     const items=Object.fromEntries(house.items.map(id=>[id,{color:house.colors?.[id]}]));
-    renderHouse({rented:true,items},house.nickname,returnVisit);
+    renderHouse({rented:true,items},house.nickname,returnVisit,Array.isArray(house.notes)?house.notes:[]);
   } catch(error) {
     showVisitError(section,notice,error);
     section.append(button(returnVisit===openSquare?'Voltar à Praça':'Voltar às visitas',returnVisit));
   }
+}
+function showPublishedHouseMural(nickname,notes,returnVisit) {
+  const section=openSocialView('Mural de '+nickname);
+  const list=block('div','','social-list');
+  for(const n of notes){
+    const item=block('article','','social-note');
+    item.append(block('strong',n.author),block('p',n.message,'guest-message'));
+    if(n.created_at&&Number.isFinite(Date.parse(n.created_at)))item.append(block('small',houseDate.format(new Date(n.created_at)),'muted'));
+    list.append(item);
+  }
+  if(!notes.length)list.append(block('p','Nenhum recado publicado ainda.','muted'));
+  section.append(list,button('Atualizar / voltar à casa',()=>openNeighborHouse(nickname,returnVisit)));
 }
 function writeGuestNote(nickname) {
   const section=openSocialView('Recado para '+nickname);
@@ -4539,7 +4574,7 @@ function renderHouseMural(muralTab) {
   const pending=block('ul','','house-pending');
   pending.hidden=true;
   const list=block('ul','','house-visitors');
-  panel.append(pendingHeading,pending,list);
+  panel.append(pendingHeading,pending,block('h4','Visitas e recados publicados'),list);
   let isOpen=false;
   let busy=false;
   let disposed=false;
