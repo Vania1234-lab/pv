@@ -73,13 +73,14 @@ dialog{width:min(640px,calc(100% - 20px));max-height:calc(100dvh - 20px);border:
 /* Original village artwork is a decorative layer in the same camera coordinate system. */
 /* The house occupies a custom residential block, never the asphalt or sidewalks. */
 .house-stage .house-neighborhood{position:absolute;display:block;left:-188px;top:-139px;width:1400px;height:1814px;max-width:none;max-height:none;object-fit:fill;pointer-events:none;user-select:none}
-.house-stage .house-driveway{position:absolute;left:88px;top:1435px;width:300px;height:135px;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 24px,#806b55 24px 26px),repeating-linear-gradient(90deg,#c5ad91 0 24px,#806b55 24px 26px);border-left:3px solid #a1876d;border-right:3px solid #a1876d;box-shadow:0 1px 4px #25301255}
+.house-stage .house-driveway{position:absolute;left:170px;top:1513px;width:243px;height:120px;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 24px,#806b55 24px 26px),repeating-linear-gradient(90deg,#c5ad91 0 24px,#806b55 24px 26px);border-left:3px solid #a1876d;border-right:3px solid #a1876d;box-shadow:0 1px 4px #25301255}
 .house-stage .house-image{position:relative;display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(5px 9px 7px #0008)}
 .house-stage .house-unmasked{visibility:hidden}
 @keyframes house-enter{from{opacity:.35}to{opacity:1}}
 .house-stage{animation:house-enter .26s ease-out}
 @media(prefers-reduced-motion:reduce){.house-stage{animation:none}}
 .house-stage .furniture{position:absolute;height:auto}
+.house-art-error{position:absolute;z-index:7;inset:16px auto auto 16px;max-width:calc(100% - 32px);background:#182d25;color:#fff1bd;border:1px solid #dbbd77;padding:14px;border-radius:8px}
 /* Corrected localized doorway artwork; the original room coordinates stay unchanged. */
 .house-stage .house-bathroom-door{position:absolute;left:335px;top:590px;width:170px;height:190px;pointer-events:none;clip-path:polygon(39% 52%,51% 52%,59% 45%,61.5% 72%,56% 83%,53.5% 98%,51% 100%,51% 81%,39% 80%)}
 .house-stage .house-bathroom-door.complete{left:338px;top:592px}
@@ -1694,83 +1695,76 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
 'use strict';
 
 (() => {
-  // Ground coordinates on the 1024 × 1536 house artwork. Each point is where the avatar's feet land.
+  // V28: orthogonal 1024 × 1536 plan. Each point is where the avatar's feet land.
+  const rect=(l,t,r,b)=>[[l,t],[r,t],[r,b],[l,b]];
   const floors = [
-    // Front patio and main door
-    [[445,1205],[464,1181],[472,1104],[516,1101],[503,1193],[496,1278],[443,1274]],
-    [[479,1206],[792,1237],[791,1305],[472,1277]],
-    // Living and dining rooms, kitchen and rear door
-    [[481,1115],[490,766],[510,728],[526,674],[686,683],[699,611],[748,608],
-      [737,851],[782,885],[752,1124]],
-    // Rear steps and backyard
-    [[709,622],[710,490],[664,493],[644,477],[680,352],[724,345],[767,410],[748,621]],
-    [[244,183],[638,195],[652,263],[935,280],[928,400],[754,383],[699,451],
-      [551,479],[563,390],[262,372],[231,363]],
-    // Gamer room and its doorway
-    [[261,463],[498,485],[478,606],[457,615],[480,666],[476,732],[435,731],
-      [434,621],[223,604]],
-    [[452,708],[480,707],[521,727],[516,757],[469,753],[443,732]],
-    [[432,729],[522,727],[526,758],[490,767],[437,759]],
-    // Bathroom reached through the common hall, along the floor in front of the fixtures.
-    [[318,714],[345,715],[350,724],[400,730],[417,718],[430,722],
-      [449,737],[471,741],[468,765],[430,751],[406,749],[321,739]],
-    // Bedroom and its doorway
-    [[199,820],[414,837],[456,842],[442,928],[165,916]],
-    [[403,844],[504,860],[503,902],[401,881]],
-    // Garage and the opening beside the main entrance
-    [[154,1045],[428,1060],[420,1260],[119,1237],[127,1153]],
-    [[392,1154],[499,1162],[494,1209],[385,1200]],
-    // Side corridors and laundry
-    [[778,1235],[805,880],[818,755],[793,743],[818,601],[921,624],[882,1314],[774,1304]],
-    [[812,434],[930,470],[921,641],[812,616]],
-    [[49,1231],[79,947],[114,758],[141,607],[169,463],[198,359],[235,366],
-      [208,476],[179,618],[153,765],[121,949],[90,1234]],
-    [[199,343],[261,342],[245,381],[188,383]],
-    [[79,1047],[180,1053],[175,1087],[74,1079]]
+    // Front path and main entry.
+    rect(477,1180,536,1350),
+    // Main living, dining, kitchen and the interior hall.
+    rect(473,886,814,1184),rect(474,696,750,893),rect(405,743,480,818),
+    rect(405,805,475,885),rect(697,594,750,710),
+    // Rear doorway, stepping stones and backyard (grass and terrace).
+    rect(698,515,752,605),rect(566,449,752,523),rect(603,288,679,523),
+    rect(46,96,621,378),rect(620,239,974,384),rect(675,338,975,450),
+    // Gamer room, lower hall and open doorway.
+    rect(130,483,443,665),rect(407,645,476,745),rect(410,730,480,766),
+    // Bathroom: the fixtures have solid collision footprints and its right doorway is open.
+    rect(128,684,387,795),rect(371,749,415,791),
+    // Bedroom and opened connecting threshold to the living room.
+    rect(128,887,449,995),rect(404,934,480,980),
+    // Garage and opened right-side access.
+    rect(128,1109,444,1348),rect(438,1203,484,1254),
+    // Exterior left and right paths and access to the laundry room.
+    rect(46,285,101,1346),rect(940,389,977,1348),
+    rect(833,647,977,1348),rect(778,602,916,793),rect(909,631,953,793),
+    // Front garden side path.
+    rect(536,1265,868,1351)
   ];
-
-  // Floor footprints only. Rugs, wall-mounted items and hanging foliage sit above or under the character.
+  // Floor footprints only; wall-hung appliances, rugs and lighting don't block walking.
+  const permanent = [
+    [668,195,797,230], // outdoor sink cabinet
+    [499,606,694,695], // kitchen counter
+    [442,417,481,650], // built-in wardrobe
+    [142,703,201,792],[235,707,271,781],[311,725,372,790], // bathroom
+    [850,555,902,631] // laundry sink
+  ];
   const footprints = {
-    sofa:[686,1018,771,1121], table:[590,1012,649,1050], tv:[491,900,537,1064],
-    armchair:[588,911,662,952], ottoman:[593,1083,652,1119],
-    dining:[551,733,703,841], stove:[664,645,704,676],
-    'gamer-bed':[238,557,323,609], 'gamer-desk':[276,465,465,505], 'gamer-chair':[355,545,402,579],
-    wardrobe:[227,815,351,855], bed:[344,858,411,916], fan:[196,894,244,917], lamp:[276,875,322,890],
-    washer:[798,584,846,629], car:[181,1078,328,1232], motorbike:[350,1125,392,1217],
-    'garage-shelf':[182,992,262,1025], barrel:[148,1077,178,1105],
-    toolbox:[349,1052,412,1070], pool:[371,270,603,349],
-    loungers:[411,213,560,248], umbrella:[472,223,520,248],
-    barbecue:[838,231,912,286], picnic:[705,282,828,336], cooler:[890,319,932,348],
-    tree:[252,248,319,290], palms:[583,198,664,238],
-    'garden-entry':[531,1251,762,1290], 'garden-east':[791,1044,824,1156],
-    'pot-1':[184,377,209,402], 'pot-2':[152,549,179,573], 'pot-3':[110,765,138,787],
-    'pot-4':[70,1037,101,1066], 'pot-5':[771,663,797,688], 'pot-6':[770,726,803,761],
-    'pot-7':[877,746,911,771], 'pot-8':[867,808,902,832], 'pot-9':[494,828,525,853],
-    'pot-10':[727,847,774,878], 'pot-11':[727,1116,766,1144]
+    sofa:[721,1055,810,1152], table:[615,1039,679,1088], tv:[488,1028,535,1170],
+    armchair:[600,939,688,990], ottoman:[622,1125,684,1162],
+    dining:[542,758,702,863], stove:[637,650,695,690],
+    'gamer-bed':[137,554,232,641], 'gamer-desk':[180,497,386,530], 'gamer-chair':[270,576,315,611],
+    wardrobe:[196,866,293,897], bed:[323,900,400,974], fan:[152,955,209,980], lamp:[235,939,284,961],
+    washer:[794,586,847,631], car:[187,1147,319,1299], motorbike:[348,1190,405,1292],
+    'garage-shelf':[145,1085,250,1125], barrel:[134,1152,168,1181], toolbox:[328,1118,405,1137],
+    pool:[237,246,588,369], loungers:[294,136,477,225], umbrella:[370,132,411,167],
+    barbecue:[841,194,924,238], picnic:[698,263,820,321], cooler:[894,281,942,316],
+    tree:[84,208,172,258], palms:[559,158,617,202],
+    'garden-entry':[539,1265,864,1351], 'garden-east':[840,1041,881,1165],
+    'pot-1':[35,371,62,396], 'pot-2':[34,591,63,615], 'pot-3':[34,813,65,841],
+    'pot-4':[35,1100,68,1130], 'pot-5':[779,681,808,711], 'pot-6':[780,744,813,777],
+    'pot-7':[890,748,920,778], 'pot-8':[890,809,922,835],
+    'pot-9':[492,872,531,901], 'pot-10':[750,875,802,904], 'pot-11':[770,1172,801,1191]
   };
   const rooms = [
-    {key:'living',name:'Sala',points:[[554,1027],[655,970]]},
-    {key:'bedroom',name:'Quarto',points:[[426,911],[298,907]]},
-    {key:'gamer',name:'Quarto gamer',points:[[447,571],[440,532]]},
-    {key:'bathroom',name:'Banheiro',points:[[330,727]]},
-    {key:'yard',name:'Quintal',points:[[639,354],[577,390]]},
-    {key:'garage',name:'Garagem',points:[[390,1233],[361,1232]]}
+    {key:'living',name:'Sala',points:[[560,1105],[696,1000]]},
+    {key:'bedroom',name:'Quarto',points:[[419,955],[300,982]]},
+    {key:'gamer',name:'Quarto gamer',points:[[423,575],[350,650]]},
+    {key:'bathroom',name:'Banheiro',points:[[380,771]]},
+    {key:'yard',name:'Quintal',points:[[644,367],[602,382]]},
+    {key:'garage',name:'Garagem',points:[[422,1318],[420,1240]]},
+    {key:'kitchen',name:'Cozinha',points:[[720,704],[512,707]]},
+    {key:'laundry',name:'Lavanderia',points:[[855,672],[884,650]]}
   ];
   const gridStep=5;
   const columns=205;
   const rows=308;
 
   function inPolygon(x,y,vertices) {
-    let inside = false;
-    for (let i=0, j=vertices.length-1; i<vertices.length; j=i++) {
-      const [ax,ay] = vertices[i], [bx,by] = vertices[j];
-      if ((ay>y)!==(by>y) && x<(bx-ax)*(y-ay)/(by-ay)+ax) inside = !inside;
-    }
-    return inside;
+    return x>=vertices[0][0] && x<vertices[2][0] && y>=vertices[0][1] && y<vertices[2][1];
   }
 
   function create(owned) {
-    const obstacles = owned.map(id=>footprints[id]).filter(Boolean);
+    const obstacles = permanent.concat(owned.map(id=>footprints[id]).filter(Boolean));
     function canStand(x,y,padding=0) {
       const footRadius=5+padding;
       const feet = [[x-footRadius,y],[x+footRadius,y],[x,y-footRadius],[x,y+footRadius]];
@@ -1778,7 +1772,7 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
         && !obstacles.some(([left,top,right,bottom])=>x>left-footRadius && x<right+footRadius
           && y>top-footRadius && y<bottom+footRadius);
     }
-    const position = {x:488,y:1224};
+    const position = {x:507,y:1301};
     const walkable = new Uint8Array(columns*rows);
     function point(cell) {
       return {x:(cell%columns)*gridStep,y:Math.floor(cell/columns)*gridStep};
@@ -1968,66 +1962,66 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
 </script>
 <script>
 'use strict';
-const assets = { room:'./images/v27/casa-vazia-76666c6e212b.webp' };
-const HOUSE_V27_FALLBACKS=Object.freeze({"./images/v27/item-air-gamer-7faadf457fa1.webp":"./images/v24/item-air-gamer-673ead801f45.webp","./images/v27/item-air-living-06626c0d018d.webp":"./images/v24/item-air-living-65ca1d792dbc.webp","./images/v27/item-armchair-021028cac7cc.webp":"./images/v24/item-armchair-cb45eb714de3.webp","./images/v27/banheiro-cd6a747089fd.webp":"./images/v24/banheiro-9587ff44caca.webp","./images/v27/item-barbecue-796cde6e6243.webp":"./images/v24/item-barbecue-556065ef7f37.webp","./images/v27/item-barrel-a1329f0d95e2.webp":"./images/v24/item-barrel-5ab7c32bbe6c.webp","./images/v27/item-bed-eb14997a16eb.webp":"./images/v24/item-bed-bc6a2c6cb069.webp","./images/v27/item-bike-57786f4a112f.webp":"./images/v24/item-bike-1cffc5ce8a5f.webp","./images/v27/item-car-d9bb648ef969.webp":"./images/v24/item-car-c395c3d35971.webp","./images/v27/casa-completa-7e76cea03278.webp":"./images/v24/casa-completa-849a242b291a.webp","./images/v27/casa-vazia-76666c6e212b.webp":"./images/v24/casa-vazia-977e9d3321dc.webp","./images/v27/item-cooler-d1ffe3cf571e.webp":"./images/v24/item-cooler-95953760d7d0.webp","./images/v27/item-curtain-1cd33f0ce08e.webp":"./images/v24/item-curtain-9080785b9097.png","./images/v27/item-dining-0c9d8285ccbe.webp":"./images/v24/item-dining-9cf7a59b8555.webp","./images/v27/item-fan-4bc9d2938bb3.webp":"./images/v24/item-fan-7da92db8389a.webp","./images/v27/item-float-18fb955b6528.webp":"./images/v24/item-float-82a5d704a292.webp","./images/v27/item-gamer-bed-4d789e9bed3a.webp":"./images/v24/item-gamer-bed-88b0dbb8b9a5.webp","./images/v27/item-gamer-chair-23cd7cc40a3c.webp":"./images/v24/item-gamer-chair-184bbe651cc0.webp","./images/v27/item-gamer-desk-337f0ee3a972.webp":"./images/v24/item-gamer-desk-0b4a1bfb0da9.webp","./images/v27/item-gamer-rug-f4b2f862329c.webp":"./images/v24/item-gamer-rug-ae0e9a7aac1c.webp","./images/v27/item-garage-shelf-92f7e58177bc.webp":"./images/v24/item-garage-shelf-c3fa8d73a8c0.webp","./images/v27/item-garden-east-4d99e0e64268.webp":"./images/v24/item-garden-east-ccc64d76f0a4.webp","./images/v27/item-garden-entry-2f81efc20cc3.webp":"./images/v24/item-garden-entry-3a0f70c8af93.webp","./images/v27/item-garden-front-4dcdec34aad6.webp":"./images/v24/item-garden-front-75723cfa9bb7.webp","./images/v27/item-lamp-5c0a889b9434.webp":"./images/v24/item-lamp-de00fa9dc185.webp","./images/v27/item-laundry-shelf-49279a5f9f80.webp":"./images/v24/item-laundry-shelf-2e2bfa4b58a0.webp","./images/v27/item-loungers-44fe81ad0555.webp":"./images/v24/item-loungers-739b42b406f7.webp","./images/v27/item-motorbike-79cd1de16e57.webp":"./images/v24/item-motorbike-b37ef5070698.webp","./images/v27/item-neon-9878d201f5ff.webp":"./images/v24/item-neon-f94ab29ffa40.webp","./images/v27/item-ottoman-a0d4cc6c1fee.webp":"./images/v24/item-ottoman-6eb8c0130449.webp","./images/v27/item-outdoor-shelf-d9f49f671d47.webp":"./images/v24/item-outdoor-shelf-f4fa4a5b0a7a.webp","./images/v27/item-outdoor-stove-edcbee24eb68.webp":"./images/v24/item-outdoor-stove-83e33fcf5e4e.webp","./images/v27/item-palms-c4cf96f73981.webp":"./images/v24/item-palms-1e2db2b344c7.webp","./images/v27/item-picnic-2806f9d97bab.webp":"./images/v24/item-picnic-2fa8545893d1.webp","./images/v27/item-pot-1-13114b13be3b.webp":"./images/v24/item-pot-1-42dd709d8149.webp","./images/v27/item-pot-2-c24f6ae22ef4.webp":"./images/v24/item-pot-2-bd92b2a35dc5.webp","./images/v27/item-pot-3-7d3fe5a244c1.webp":"./images/v24/item-pot-3-fe2ecea43c66.webp","./images/v27/item-pot-4-6d2d5bac475b.webp":"./images/v24/item-pot-4-beb2fbe5c964.webp","./images/v27/item-rug-bfbd58ebd828.webp":"./images/v24/item-rug-d16562567f42.webp","./images/v27/item-sofa-8378c54a6757.webp":"./images/v24/item-sofa-c7c049c4f456.webp","./images/v27/item-stove-ff1703cc26ea.webp":"./images/v24/item-stove-3cefadefee0c.webp","./images/v27/item-table-272d9167da73.webp":"./images/v24/item-table-64110faa7d02.webp","./images/v27/item-toolbox-4a0219d969b7.webp":"./images/v24/item-toolbox-bd6608540132.webp","./images/v27/item-tree-1d6656dcde97.webp":"./images/v24/item-tree-9b5967bcd08b.webp","./images/v27/item-tropical-e50d99946c8a.webp":"./images/v24/item-tropical-fc6542a63bbd.webp","./images/v27/item-tv-5d908f208aa5.webp":"./images/v24/item-tv-d4ca1784c3e3.webp","./images/v27/item-umbrella-c763def2c275.webp":"./images/v24/item-umbrella-0bd078edb4ff.webp","./images/v27/item-upper-cabinets-20719462da9a.webp":"./images/v24/item-upper-cabinets-b00b9842a497.webp","./images/v27/item-wardrobe-2d5475ec5633.webp":"./images/v24/item-wardrobe-0e432e4c0849.webp","./images/v27/item-washer-9e6f078d7819.webp":"./images/v24/item-washer-7e278a3c95cb.webp","./images/v27/item-lamp-4dd51f153317.webp":"./images/v24/item-lamp-de00fa9dc185.webp","./images/v27/item-toolbox-2b686f0051d7.webp":"./images/v24/item-toolbox-bd6608540132.webp","./images/v27/casa-completa-c663e1838e88.webp":"./images/v24/casa-completa-849a242b291a.webp"});
+const assets = { room:'./images/v28/casa-vazia-720d4a6ccbff.webp' };
+const HOUSE_V27_FALLBACKS=Object.freeze({"./images/v27/item-air-gamer-7faadf457fa1.webp":"./images/v24/item-air-gamer-673ead801f45.webp","./images/v27/item-air-living-06626c0d018d.webp":"./images/v24/item-air-living-65ca1d792dbc.webp","./images/v27/item-armchair-021028cac7cc.webp":"./images/v24/item-armchair-cb45eb714de3.webp","./images/v27/banheiro-cd6a747089fd.webp":"./images/v24/banheiro-9587ff44caca.webp","./images/v27/item-barbecue-796cde6e6243.webp":"./images/v24/item-barbecue-556065ef7f37.webp","./images/v27/item-barrel-a1329f0d95e2.webp":"./images/v24/item-barrel-5ab7c32bbe6c.webp","./images/v27/item-bed-eb14997a16eb.webp":"./images/v24/item-bed-bc6a2c6cb069.webp","./images/v27/item-bike-57786f4a112f.webp":"./images/v24/item-bike-1cffc5ce8a5f.webp","./images/v27/item-car-d9bb648ef969.webp":"./images/v24/item-car-c395c3d35971.webp","./images/v27/casa-completa-7e76cea03278.webp":"./images/v24/casa-completa-849a242b291a.webp","./images/v27/casa-vazia-76666c6e212b.webp":"./images/v24/casa-vazia-977e9d3321dc.webp","./images/v27/item-cooler-d1ffe3cf571e.webp":"./images/v24/item-cooler-95953760d7d0.webp","./images/v27/item-curtain-1cd33f0ce08e.webp":"./images/v24/item-curtain-9080785b9097.png","./images/v27/item-dining-0c9d8285ccbe.webp":"./images/v24/item-dining-9cf7a59b8555.webp","./images/v27/item-fan-4bc9d2938bb3.webp":"./images/v24/item-fan-7da92db8389a.webp","./images/v27/item-float-18fb955b6528.webp":"./images/v24/item-float-82a5d704a292.webp","./images/v27/item-gamer-bed-4d789e9bed3a.webp":"./images/v24/item-gamer-bed-88b0dbb8b9a5.webp","./images/v27/item-gamer-chair-23cd7cc40a3c.webp":"./images/v24/item-gamer-chair-184bbe651cc0.webp","./images/v27/item-gamer-desk-337f0ee3a972.webp":"./images/v24/item-gamer-desk-0b4a1bfb0da9.webp","./images/v27/item-gamer-rug-f4b2f862329c.webp":"./images/v24/item-gamer-rug-ae0e9a7aac1c.webp","./images/v27/item-garage-shelf-92f7e58177bc.webp":"./images/v24/item-garage-shelf-c3fa8d73a8c0.webp","./images/v27/item-garden-east-4d99e0e64268.webp":"./images/v24/item-garden-east-ccc64d76f0a4.webp","./images/v27/item-garden-entry-2f81efc20cc3.webp":"./images/v24/item-garden-entry-3a0f70c8af93.webp","./images/v27/item-garden-front-4dcdec34aad6.webp":"./images/v24/item-garden-front-75723cfa9bb7.webp","./images/v27/item-lamp-5c0a889b9434.webp":"./images/v24/item-lamp-de00fa9dc185.webp","./images/v27/item-laundry-shelf-49279a5f9f80.webp":"./images/v24/item-laundry-shelf-2e2bfa4b58a0.webp","./images/v27/item-loungers-44fe81ad0555.webp":"./images/v24/item-loungers-739b42b406f7.webp","./images/v27/item-motorbike-79cd1de16e57.webp":"./images/v24/item-motorbike-b37ef5070698.webp","./images/v27/item-neon-9878d201f5ff.webp":"./images/v24/item-neon-f94ab29ffa40.webp","./images/v27/item-ottoman-a0d4cc6c1fee.webp":"./images/v24/item-ottoman-6eb8c0130449.webp","./images/v27/item-outdoor-shelf-d9f49f671d47.webp":"./images/v24/item-outdoor-shelf-f4fa4a5b0a7a.webp","./images/v27/item-outdoor-stove-edcbee24eb68.webp":"./images/v24/item-outdoor-stove-83e33fcf5e4e.webp","./images/v27/item-palms-c4cf96f73981.webp":"./images/v24/item-palms-1e2db2b344c7.webp","./images/v27/item-picnic-2806f9d97bab.webp":"./images/v24/item-picnic-2fa8545893d1.webp","./images/v27/item-pot-1-13114b13be3b.webp":"./images/v24/item-pot-1-42dd709d8149.webp","./images/v27/item-pot-2-c24f6ae22ef4.webp":"./images/v24/item-pot-2-bd92b2a35dc5.webp","./images/v27/item-pot-3-7d3fe5a244c1.webp":"./images/v24/item-pot-3-fe2ecea43c66.webp","./images/v27/item-pot-4-6d2d5bac475b.webp":"./images/v24/item-pot-4-beb2fbe5c964.webp","./images/v27/item-rug-bfbd58ebd828.webp":"./images/v24/item-rug-d16562567f42.webp","./images/v27/item-sofa-8378c54a6757.webp":"./images/v24/item-sofa-c7c049c4f456.webp","./images/v27/item-stove-ff1703cc26ea.webp":"./images/v24/item-stove-3cefadefee0c.webp","./images/v27/item-table-272d9167da73.webp":"./images/v24/item-table-64110faa7d02.webp","./images/v27/item-toolbox-4a0219d969b7.webp":"./images/v24/item-toolbox-bd6608540132.webp","./images/v27/item-tree-1d6656dcde97.webp":"./images/v24/item-tree-9b5967bcd08b.webp","./images/v27/item-tropical-e50d99946c8a.webp":"./images/v24/item-tropical-fc6542a63bbd.webp","./images/v27/item-tv-5d908f208aa5.webp":"./images/v24/item-tv-d4ca1784c3e3.webp","./images/v27/item-umbrella-c763def2c275.webp":"./images/v24/item-umbrella-0bd078edb4ff.webp","./images/v27/item-upper-cabinets-20719462da9a.webp":"./images/v24/item-upper-cabinets-b00b9842a497.webp","./images/v27/item-wardrobe-2d5475ec5633.webp":"./images/v24/item-wardrobe-0e432e4c0849.webp","./images/v27/item-washer-9e6f078d7819.webp":"./images/v24/item-washer-7e278a3c95cb.webp","./images/v27/item-lamp-4dd51f153317.webp":"./images/v24/item-lamp-de00fa9dc185.webp","./images/v27/item-toolbox-2b686f0051d7.webp":"./images/v24/item-toolbox-bd6608540132.webp","./images/v27/casa-completa-c663e1838e88.webp":"./images/v24/casa-completa-849a242b291a.webp","./images/v28/item-rug-6904dc0d5aff.webp":"./images/v27/item-rug-bfbd58ebd828.webp","./images/v28/item-gamer-rug-65126511792a.webp":"./images/v27/item-gamer-rug-f4b2f862329c.webp","./images/v28/item-lamp-5bf50e22e9a7.webp":"./images/v24/item-lamp-de00fa9dc185.webp","./images/v28/item-toolbox-bf4096311d5c.webp":"./images/v24/item-toolbox-bd6608540132.webp","./images/v28/item-pool-cb19d955aaa1.webp":"./images/v24/item-pool-a6f8ffdc38a0.webp","./images/v28/item-loungers-7937ed9040c0.webp":"./images/v27/item-loungers-44fe81ad0555.webp","./images/v28/item-garden-front-4de5c8f59898.webp":"./images/v27/item-garden-front-4dcdec34aad6.webp","./images/v28/item-garden-entry-326a2dde5e9d.webp":"./images/v27/item-garden-entry-2f81efc20cc3.webp"});
 const curriculum = {};
 const economy = { reward: 1, rent: 50 };
 const products = [
-  {"category":"Sala","id":"sofa","name":"Sofá","price":40,"left":671,"top":983,"width":101,"image":"./images/v27/item-sofa-8378c54a6757.webp","layer":48},
-  {"category":"Sala","id":"table","name":"Mesa de centro com acessórios","price":22,"left":586,"top":975,"width":67,"image":"./images/v27/item-table-272d9167da73.webp","layer":49},
-  {"category":"Sala","id":"rug","name":"Tapete rosa","price":16,"left":541,"top":870,"width":224,"image":"./images/v27/item-rug-bfbd58ebd828.webp","layer":0},
-  {"category":"Sala","id":"tv","name":"Painel com TV e eletrônicos","price":35,"left":473,"top":827,"width":70,"image":"./images/v27/item-tv-5d908f208aa5.webp","layer":6},
-  {"category":"Sala","id":"armchair","name":"Poltrona","price":24,"left":580,"top":858,"width":90,"image":"./images/v27/item-armchair-021028cac7cc.webp","layer":50},
-  {"category":"Sala","id":"ottoman","name":"Pufe azul","price":16,"left":587,"top":1062,"width":72,"image":"./images/v27/item-ottoman-a0d4cc6c1fee.webp","layer":51},
-  {"category":"Sala","id":"air-living","name":"Ar-condicionado da sala","price":26,"left":709,"top":865,"width":87,"image":"./images/v27/item-air-living-06626c0d018d.webp","layer":52},
-  {"category":"Cozinha","id":"dining","name":"Mesa de jantar com cadeiras","price":38,"left":533,"top":687,"width":180,"image":"./images/v27/item-dining-0c9d8285ccbe.webp","layer":7},
-  {"category":"Cozinha","id":"upper-cabinets","name":"Armários aéreos com micro-ondas","price":30,"left":541,"top":515,"width":150,"image":"./images/v27/item-upper-cabinets-20719462da9a.webp","layer":8},
-  {"category":"Cozinha","id":"stove","name":"Fogão com forno","price":28,"left":637,"top":593,"width":72,"image":"./images/v27/item-stove-ff1703cc26ea.webp","layer":9},
-  {"category":"Quarto gamer","id":"gamer-bed","name":"Cama gamer","price":40,"left":223,"top":519,"width":108,"image":"./images/v27/item-gamer-bed-4d789e9bed3a.webp","layer":10},
-  {"category":"Quarto gamer","id":"gamer-desk","name":"Mesa gamer com computador e periféricos","price":55,"left":270,"top":424,"width":204,"image":"./images/v27/item-gamer-desk-337f0ee3a972.webp","layer":11},
-  {"category":"Quarto gamer","id":"gamer-chair","name":"Cadeira gamer","price":24,"left":344,"top":491,"width":63,"image":"./images/v27/item-gamer-chair-23cd7cc40a3c.webp","layer":47},
-  {"category":"Quarto gamer","id":"gamer-rug","name":"Tapete gamer","price":14,"left":326,"top":565,"width":113,"image":"./images/v27/item-gamer-rug-f4b2f862329c.webp","layer":1},
-  {"category":"Quarto gamer","id":"neon","name":"Letreiro neon","price":18,"left":277,"top":383,"width":76,"image":"./images/v27/item-neon-9878d201f5ff.webp","layer":12},
-  {"category":"Quarto gamer","id":"air-gamer","name":"Ar-condicionado do quarto","price":26,"left":367,"top":385,"width":72,"image":"./images/v27/item-air-gamer-7faadf457fa1.webp","layer":13},
-  {"category":"Quarto","id":"wardrobe","name":"Guarda-roupa","price":29,"left":217,"top":761,"width":144,"image":"./images/v27/item-wardrobe-2d5475ec5633.webp","layer":14},
-  {"category":"Quarto","id":"bed","name":"Cama de solteiro com roupa de cama","price":34,"left":335,"top":823,"width":90,"image":"./images/v27/item-bed-eb14997a16eb.webp","layer":15},
-  {"category":"Quarto","id":"fan","name":"Ventilador e mesinha","price":14,"left":189,"top":851,"width":62,"image":"./images/v27/item-fan-4bc9d2938bb3.webp","layer":16},
-  {"category":"Quarto","id":"lamp","name":"Abajur","price":10,"left":272,"top":834,"width":54,"image":"./images/v27/item-lamp-4dd51f153317.webp","layer":46},
-  {"category":"Quarto","id":"curtain","name":"Cortina do quarto","price":12,"left":181,"top":755,"width":44,"image":"./images/v27/item-curtain-1cd33f0ce08e.webp","layer":17},
-  {"category":"Lavanderia","id":"washer","name":"Máquina de lavar","price":26,"left":791,"top":547,"width":58,"image":"./images/v27/item-washer-9e6f078d7819.webp","layer":18},
-  {"category":"Lavanderia","id":"laundry-shelf","name":"Prateleira com plantas","price":13,"left":817,"top":483,"width":78,"image":"./images/v27/item-laundry-shelf-49279a5f9f80.webp","layer":19},
-  {"category":"Garagem","id":"car","name":"Carro","price":75,"left":177,"top":1033,"width":160,"image":"./images/v27/item-car-d9bb648ef969.webp","layer":42},
-  {"category":"Garagem","id":"motorbike","name":"Moto","price":50,"left":342,"top":1079,"width":67,"image":"./images/v27/item-motorbike-79cd1de16e57.webp","layer":43},
-  {"category":"Garagem","id":"bike","name":"Bicicleta","price":24,"left":287,"top":950,"width":97,"image":"./images/v27/item-bike-57786f4a112f.webp","layer":20},
-  {"category":"Garagem","id":"garage-shelf","name":"Estante com caixas e ferramentas","price":27,"left":177,"top":937,"width":98,"image":"./images/v27/item-garage-shelf-92f7e58177bc.webp","layer":21},
-  {"category":"Garagem","id":"barrel","name":"Tambor","price":9,"left":145,"top":1052,"width":35,"image":"./images/v27/item-barrel-a1329f0d95e2.webp","layer":45},
-  {"category":"Garagem","id":"toolbox","name":"Caixas de ferramentas","price":12,"left":346,"top":1033,"width":70,"image":"./images/v27/item-toolbox-2b686f0051d7.webp","layer":22},
-  {"category":"Quintal","id":"pool","name":"Piscina com escada","price":62,"left":353,"top":244,"width":284,"image":"./images/v24/item-pool-a6f8ffdc38a0.webp","layer":2},
-  {"category":"Quintal","id":"float","name":"Boia flamingo","price":11,"left":495,"top":273,"width":81,"image":"./images/v27/item-float-18fb955b6528.webp","layer":54},
-  {"category":"Quintal","id":"loungers","name":"Espreguiçadeiras","price":20,"left":387,"top":175,"width":186,"image":"./images/v27/item-loungers-44fe81ad0555.webp","layer":22},
-  {"category":"Quintal","id":"umbrella","name":"Guarda-sol com mesinha","price":18,"left":441,"top":137,"width":110,"image":"./images/v27/item-umbrella-c763def2c275.webp","layer":41},
-  {"category":"Quintal","id":"barbecue","name":"Churrasqueira de tijolos","price":40,"left":831,"top":169,"width":88,"image":"./images/v27/item-barbecue-796cde6e6243.webp","layer":23},
-  {"category":"Quintal","id":"outdoor-stove","name":"Cooktop da área gourmet","price":18,"left":741,"top":197,"width":98,"image":"./images/v27/item-outdoor-stove-edcbee24eb68.webp","layer":24},
-  {"category":"Quintal","id":"outdoor-shelf","name":"Prateleira da área gourmet","price":12,"left":767,"top":161,"width":70,"image":"./images/v27/item-outdoor-shelf-d9f49f671d47.webp","layer":25},
-  {"category":"Quintal","id":"picnic","name":"Mesa de piquenique","price":23,"left":691,"top":247,"width":142,"image":"./images/v27/item-picnic-2806f9d97bab.webp","layer":26},
-  {"category":"Quintal","id":"cooler","name":"Caixa térmica","price":13,"left":881,"top":283,"width":54,"image":"./images/v27/item-cooler-d1ffe3cf571e.webp","layer":27},
-  {"category":"Jardim","id":"tree","name":"Árvore florida","price":50,"left":171,"top":49,"width":210,"image":"./images/v27/item-tree-1d6656dcde97.webp","layer":28},
-  {"category":"Jardim","id":"palms","name":"Palmeiras do quintal","price":32,"left":525,"top":9,"width":180,"image":"./images/v27/item-palms-c4cf96f73981.webp","layer":29},
-  {"category":"Jardim","id":"garden-front","name":"Canteiros e folhagens da fachada","price":29,"left":455,"top":1315,"width":420,"image":"./images/v27/item-garden-front-4dcdec34aad6.webp","layer":3},
-  {"category":"Jardim","id":"garden-entry","name":"Canteiro do jardim interno","price":21,"left":487,"top":1181,"width":330,"image":"./images/v27/item-garden-entry-2f81efc20cc3.webp","layer":4},
-  {"category":"Jardim","id":"garden-east","name":"Canteiro lateral","price":17,"left":787,"top":993,"width":54,"image":"./images/v27/item-garden-east-4d99e0e64268.webp","layer":5},
-  {"category":"Jardim","id":"pot-1","name":"Vaso da entrada do quintal","price":7,"left":175,"top":347,"width":38,"image":"./images/v27/item-pot-1-13114b13be3b.webp","layer":30},
-  {"category":"Jardim","id":"pot-2","name":"Vaso da janela gamer","price":7,"left":143,"top":511,"width":40,"image":"./images/v27/item-pot-2-c24f6ae22ef4.webp","layer":31},
-  {"category":"Jardim","id":"pot-3","name":"Vaso ao lado do banheiro","price":7,"left":97,"top":725,"width":46,"image":"./images/v27/item-pot-3-7d3fe5a244c1.webp","layer":32},
-  {"category":"Jardim","id":"pot-4","name":"Vaso do corredor esquerdo","price":7,"left":59,"top":989,"width":50,"image":"./images/v27/item-pot-4-6d2d5bac475b.webp","layer":33},
-  {"category":"Jardim","id":"pot-5","name":"Vaso da lavanderia","price":7,"left":765,"top":623,"width":48,"image":"./images/v24/item-pot-5-2279f1e17257.webp","layer":34},
-  {"category":"Jardim","id":"pot-6","name":"Vaso do corredor da cozinha","price":7,"left":755,"top":687,"width":60,"image":"./images/v24/item-pot-6-453ad3e4908d.webp","layer":35},
-  {"category":"Jardim","id":"pot-7","name":"Vaso do corredor direito","price":7,"left":869,"top":705,"width":46,"image":"./images/v24/item-pot-7-4e58e720004c.webp","layer":36},
-  {"category":"Jardim","id":"pot-8","name":"Vaso de flores do corredor","price":7,"left":859,"top":777,"width":50,"image":"./images/v24/item-pot-8-dcf3b58118df.webp","layer":37},
-  {"category":"Jardim","id":"pot-9","name":"Vaso ao lado do painel","price":7,"left":485,"top":795,"width":50,"image":"./images/v24/item-pot-9-e51608055f33.webp","layer":38},
-  {"category":"Jardim","id":"pot-10","name":"Vaso do canto da sala","price":7,"left":723,"top":813,"width":58,"image":"./images/v24/item-pot-10-7e295c4301f4.webp","layer":39},
-  {"category":"Jardim","id":"pot-11","name":"Vaso da janela da sala","price":7,"left":719,"top":1081,"width":52,"image":"./images/v24/item-pot-11-d32841cab516.webp","layer":53},
-  {"category":"Jardim","id":"tropical","name":"Folhagem tropical da lavanderia","price":15,"left":797,"top":337,"width":108,"image":"./images/v27/item-tropical-e50d99946c8a.webp","layer":40}
+  {"category":"Sala","id":"sofa","name":"Sofá","price":40,"left":718,"top":1019,"width":94,"image":"./images/v27/item-sofa-8378c54a6757.webp","layer":48},
+  {"category":"Sala","id":"table","name":"Mesa de centro com acessórios","price":22,"left":612,"top":1001,"width":69,"image":"./images/v27/item-table-272d9167da73.webp","layer":49},
+  {"category":"Sala","id":"rug","name":"Tapete rosa","price":16,"left":571,"top":911,"width":230,"image":"./images/v28/item-rug-6904dc0d5aff.webp","layer":0},
+  {"category":"Sala","id":"tv","name":"Painel com TV e eletrônicos","price":35,"left":477,"top":973,"width":58,"image":"./images/v27/item-tv-5d908f208aa5.webp","layer":6},
+  {"category":"Sala","id":"armchair","name":"Poltrona","price":24,"left":595,"top":884,"width":96,"image":"./images/v27/item-armchair-021028cac7cc.webp","layer":50},
+  {"category":"Sala","id":"ottoman","name":"Pufe azul","price":16,"left":618,"top":1098,"width":72,"image":"./images/v27/item-ottoman-a0d4cc6c1fee.webp","layer":51},
+  {"category":"Sala","id":"air-living","name":"Ar-condicionado da sala","price":26,"left":750,"top":903,"width":82,"image":"./images/v27/item-air-living-06626c0d018d.webp","layer":52},
+  {"category":"Cozinha","id":"dining","name":"Mesa de jantar com cadeiras","price":38,"left":526,"top":711,"width":185,"image":"./images/v27/item-dining-0c9d8285ccbe.webp","layer":7},
+  {"category":"Cozinha","id":"upper-cabinets","name":"Armários aéreos com micro-ondas","price":30,"left":507,"top":523,"width":173,"image":"./images/v27/item-upper-cabinets-20719462da9a.webp","layer":8},
+  {"category":"Cozinha","id":"stove","name":"Fogão com forno","price":28,"left":632,"top":607,"width":65,"image":"./images/v27/item-stove-ff1703cc26ea.webp","layer":9},
+  {"category":"Quarto gamer","id":"gamer-bed","name":"Cama gamer","price":40,"left":134,"top":548,"width":105,"image":"./images/v27/item-gamer-bed-4d789e9bed3a.webp","layer":10},
+  {"category":"Quarto gamer","id":"gamer-desk","name":"Mesa gamer com computador e periféricos","price":55,"left":171,"top":449,"width":224,"image":"./images/v27/item-gamer-desk-337f0ee3a972.webp","layer":11},
+  {"category":"Quarto gamer","id":"gamer-chair","name":"Cadeira gamer","price":24,"left":263,"top":532,"width":60,"image":"./images/v27/item-gamer-chair-23cd7cc40a3c.webp","layer":47},
+  {"category":"Quarto gamer","id":"gamer-rug","name":"Tapete gamer","price":14,"left":240,"top":608,"width":132,"image":"./images/v28/item-gamer-rug-65126511792a.webp","layer":1},
+  {"category":"Quarto gamer","id":"neon","name":"Letreiro neon","price":18,"left":167,"top":399,"width":76,"image":"./images/v27/item-neon-9878d201f5ff.webp","layer":12},
+  {"category":"Quarto gamer","id":"air-gamer","name":"Ar-condicionado do quarto","price":26,"left":280,"top":398,"width":82,"image":"./images/v27/item-air-gamer-7faadf457fa1.webp","layer":13},
+  {"category":"Quarto","id":"wardrobe","name":"Guarda-roupa","price":29,"left":184,"top":814,"width":122,"image":"./images/v27/item-wardrobe-2d5475ec5633.webp","layer":14},
+  {"category":"Quarto","id":"bed","name":"Cama de solteiro com roupa de cama","price":34,"left":320,"top":876,"width":83,"image":"./images/v27/item-bed-eb14997a16eb.webp","layer":15},
+  {"category":"Quarto","id":"fan","name":"Ventilador e mesinha","price":14,"left":151,"top":914,"width":60,"image":"./images/v27/item-fan-4bc9d2938bb3.webp","layer":16},
+  {"category":"Quarto","id":"lamp","name":"Abajur","price":10,"left":234,"top":904,"width":54,"image":"./images/v28/item-lamp-5bf50e22e9a7.webp","layer":46},
+  {"category":"Quarto","id":"curtain","name":"Cortina do quarto","price":12,"left":119,"top":809,"width":32,"image":"./images/v27/item-curtain-1cd33f0ce08e.webp","layer":17},
+  {"category":"Lavanderia","id":"washer","name":"Máquina de lavar","price":26,"left":793,"top":547,"width":56,"image":"./images/v27/item-washer-9e6f078d7819.webp","layer":18},
+  {"category":"Lavanderia","id":"laundry-shelf","name":"Prateleira com plantas","price":13,"left":804,"top":474,"width":82,"image":"./images/v27/item-laundry-shelf-49279a5f9f80.webp","layer":19},
+  {"category":"Garagem","id":"car","name":"Carro","price":75,"left":182,"top":1123,"width":140,"image":"./images/v27/item-car-d9bb648ef969.webp","layer":42},
+  {"category":"Garagem","id":"motorbike","name":"Moto","price":50,"left":345,"top":1153,"width":64,"image":"./images/v27/item-motorbike-79cd1de16e57.webp","layer":43},
+  {"category":"Garagem","id":"bike","name":"Bicicleta","price":24,"left":280,"top":1018,"width":106,"image":"./images/v27/item-bike-57786f4a112f.webp","layer":20},
+  {"category":"Garagem","id":"garage-shelf","name":"Estante com caixas e ferramentas","price":27,"left":143,"top":1022,"width":107,"image":"./images/v27/item-garage-shelf-92f7e58177bc.webp","layer":21},
+  {"category":"Garagem","id":"barrel","name":"Tambor","price":9,"left":134,"top":1129,"width":35,"image":"./images/v27/item-barrel-a1329f0d95e2.webp","layer":45},
+  {"category":"Garagem","id":"toolbox","name":"Caixas de ferramentas","price":12,"left":327,"top":1094,"width":78,"image":"./images/v28/item-toolbox-bf4096311d5c.webp","layer":22},
+  {"category":"Quintal","id":"pool","name":"Piscina com escada","price":62,"left":237,"top":246,"width":351,"image":"./images/v28/item-pool-cb19d955aaa1.webp","layer":2},
+  {"category":"Quintal","id":"float","name":"Boia flamingo","price":11,"left":297,"top":268,"width":74,"image":"./images/v27/item-float-18fb955b6528.webp","layer":54},
+  {"category":"Quintal","id":"loungers","name":"Espreguiçadeiras","price":20,"left":287,"top":108,"width":195,"image":"./images/v28/item-loungers-7937ed9040c0.webp","layer":22},
+  {"category":"Quintal","id":"umbrella","name":"Guarda-sol com mesinha","price":18,"left":334,"top":56,"width":113,"image":"./images/v27/item-umbrella-c763def2c275.webp","layer":41},
+  {"category":"Quintal","id":"barbecue","name":"Churrasqueira de tijolos","price":40,"left":839,"top":116,"width":89,"image":"./images/v27/item-barbecue-796cde6e6243.webp","layer":23},
+  {"category":"Quintal","id":"outdoor-stove","name":"Cooktop da área gourmet","price":18,"left":754,"top":171,"width":80,"image":"./images/v27/item-outdoor-stove-edcbee24eb68.webp","layer":24},
+  {"category":"Quintal","id":"outdoor-shelf","name":"Prateleira da área gourmet","price":12,"left":758,"top":119,"width":70,"image":"./images/v27/item-outdoor-shelf-d9f49f671d47.webp","layer":25},
+  {"category":"Quintal","id":"picnic","name":"Mesa de piquenique","price":23,"left":693,"top":230,"width":133,"image":"./images/v27/item-picnic-2806f9d97bab.webp","layer":26},
+  {"category":"Quintal","id":"cooler","name":"Caixa térmica","price":13,"left":892,"top":251,"width":54,"image":"./images/v27/item-cooler-d1ffe3cf571e.webp","layer":27},
+  {"category":"Jardim","id":"tree","name":"Árvore florida","price":50,"left":49,"top":24,"width":204,"image":"./images/v27/item-tree-1d6656dcde97.webp","layer":28},
+  {"category":"Jardim","id":"palms","name":"Palmeiras do quintal","price":32,"left":516,"top":1,"width":144,"image":"./images/v27/item-palms-c4cf96f73981.webp","layer":29},
+  {"category":"Jardim","id":"garden-front","name":"Canteiros e folhagens da fachada","price":29,"left":499,"top":1414,"width":430,"image":"./images/v28/item-garden-front-4de5c8f59898.webp","layer":3},
+  {"category":"Jardim","id":"garden-entry","name":"Canteiro do jardim interno","price":21,"left":539,"top":1265,"width":325,"image":"./images/v28/item-garden-entry-326a2dde5e9d.webp","layer":4},
+  {"category":"Jardim","id":"garden-east","name":"Canteiro lateral","price":17,"left":838,"top":1019,"width":47,"image":"./images/v27/item-garden-east-4d99e0e64268.webp","layer":5},
+  {"category":"Jardim","id":"pot-1","name":"Vaso da entrada do quintal","price":7,"left":29,"top":343,"width":38,"image":"./images/v27/item-pot-1-13114b13be3b.webp","layer":30},
+  {"category":"Jardim","id":"pot-2","name":"Vaso da janela gamer","price":7,"left":28,"top":553,"width":40,"image":"./images/v27/item-pot-2-c24f6ae22ef4.webp","layer":31},
+  {"category":"Jardim","id":"pot-3","name":"Vaso ao lado do banheiro","price":7,"left":29,"top":782,"width":42,"image":"./images/v27/item-pot-3-7d3fe5a244c1.webp","layer":32},
+  {"category":"Jardim","id":"pot-4","name":"Vaso do corredor esquerdo","price":7,"left":30,"top":1063,"width":43,"image":"./images/v27/item-pot-4-6d2d5bac475b.webp","layer":33},
+  {"category":"Jardim","id":"pot-5","name":"Vaso da lavanderia","price":7,"left":773,"top":650,"width":42,"image":"./images/v24/item-pot-5-2279f1e17257.webp","layer":34},
+  {"category":"Jardim","id":"pot-6","name":"Vaso do corredor da cozinha","price":7,"left":773,"top":718,"width":48,"image":"./images/v24/item-pot-6-453ad3e4908d.webp","layer":35},
+  {"category":"Jardim","id":"pot-7","name":"Vaso do corredor direito","price":7,"left":884,"top":714,"width":45,"image":"./images/v24/item-pot-7-4e58e720004c.webp","layer":36},
+  {"category":"Jardim","id":"pot-8","name":"Vaso de flores do corredor","price":7,"left":884,"top":781,"width":44,"image":"./images/v24/item-pot-8-dcf3b58118df.webp","layer":37},
+  {"category":"Jardim","id":"pot-9","name":"Vaso ao lado do painel","price":7,"left":487,"top":842,"width":50,"image":"./images/v24/item-pot-9-e51608055f33.webp","layer":38},
+  {"category":"Jardim","id":"pot-10","name":"Vaso do canto da sala","price":7,"left":744,"top":844,"width":58,"image":"./images/v24/item-pot-10-7e295c4301f4.webp","layer":39},
+  {"category":"Jardim","id":"pot-11","name":"Vaso da janela da sala","price":7,"left":766,"top":1140,"width":42,"image":"./images/v24/item-pot-11-d32841cab516.webp","layer":53},
+  {"category":"Jardim","id":"tropical","name":"Folhagem tropical da lavanderia","price":15,"left":813,"top":324,"width":105,"image":"./images/v27/item-tropical-e50d99946c8a.webp","layer":40}
 ];
 const locations = {
   school:{name:'Escola',pin:[47,26],door:[47,35.5]},
@@ -3831,60 +3825,45 @@ function renderHouse(state,visitorTo='',returnVisit=searchHouses) {
   const stage = block('div','','house-stage');
   const houseLocked=()=>!visitorTo&&!!player()?.bills_overdue;
   attachHouseNeighborhood(stage);
-  const base = assetImage(useCompleteImage ? './images/v27/casa-completa-c663e1838e88.webp' : assets.room,
-    complete ? 'Casa totalmente mobiliada' : 'Planta isométrica da casa, da garagem ao quintal');
+  // V28: show the complete, precomposed art only when every item is owned and all colors are original.
+  // Partial and recolored inventories use exactly the same geometry, retaining every purchased product.
+  const base = assetImage(useCompleteImage ? './images/v28/casa-completa-a7fe6e15f3ec.webp' : assets.room,
+    complete ? 'Casa totalmente mobiliada' : 'Planta da casa em perspectiva superior, da garagem ao quintal');
   base.className = 'house-image';
   stage.append(base);
-  showHouseCutout(base);
-  if (useCompleteImage) {
-    // Replace only the pre-rendered pool and leave the rest of the furnished artwork intact.
-    // V27 complete art is precomposed with all furnishings except pool/float.
-    // The original correction remains available only if legacy full art is used.
-    const cleanPatio=document.createElement('img');
-    cleanPatio.alt='';cleanPatio.decoding='async';
-    cleanPatio.className='house-pool-base-repair';
-    cleanPatio.setAttribute('aria-hidden','true');
-    cleanPatio.hidden=true;
-    // Avoid fetching the old large image unless the new art fails.
-    const restoreLegacyPool=()=>{if(base.src.endsWith('/casa-completa-849a242b291a.webp')){
-      cleanPatio.src='./images/v24/casa-vazia-977e9d3321dc.webp';cleanPatio.hidden=false;
-    }};
-    base.addEventListener('load',restoreLegacyPool);restoreLegacyPool();
-    stage.append(cleanPatio);
-    for(const product of products.filter(p=>p.id==='pool'||p.id==='float')){
-      const image=assetImage(product.image,product.name);
-      image.className='furniture';
-      image.style.left=product.left+'px';
-      image.style.top=product.top+'px';
-      image.style.width=product.width+'px';
-      if(product.id==='pool')image.style.height='116px';
-      stage.append(image);
-    }
-  } else {
-    for (const product of owned.sort((a,b) => a.layer-b.layer)) {
-      const image = assetImage(product.image,product.name);
-      art.show(image,product,art.selectedColor(product.id,state.items[product.id]));
-      image.className = 'furniture';
-      image.style.left = product.left+'px';
-      image.style.top = product.top+'px';
-      image.style.width = product.width+'px';
-      if(product.id==='pool')image.style.height='116px';
-      stage.append(image);
-    }
-  }
   const explorer=block('canvas','','house-avatar');
   explorer.width=avatar.width;
   explorer.height=avatar.height;
   explorer.setAttribute('role','img');
   explorer.setAttribute('aria-label','Seu avatar na casa');
-  const bathroomRepair=assetImage(HOUSE_BATHROOM_REPAIR,'');
-  bathroomRepair.className='house-bathroom-door';
-  if(useCompleteImage){
-    const alignDoor=()=>bathroomRepair.classList.toggle('complete',base.src.endsWith('/casa-completa-849a242b291a.webp'));
-    base.addEventListener('load',alignDoor);alignDoor();
+  let composed=false;
+  function addFurniture(){
+    if(composed)return;composed=true;
+    for (const product of [...owned].sort((a,b)=>a.layer-b.layer)) {
+      const image=assetImage(product.image,product.name);
+      art.show(image,product,art.selectedColor(product.id,state.items[product.id]));
+      image.className='furniture';
+      image.style.left=product.left+'px';
+      image.style.top=product.top+'px';
+      image.style.width=product.width+'px';
+      if(explorer.parentNode===stage)stage.insertBefore(image,explorer);else stage.append(image);
+    }
   }
-  bathroomRepair.setAttribute('aria-hidden','true');
-  stage.append(bathroomRepair,explorer);
+  function houseArtError(){
+    stage.style.visibility='hidden';
+    const message=block('div','Não foi possível carregar a nova planta. Volte à vila e tente novamente.','house-art-error');
+    message.setAttribute('role','alert');view.append(message);
+  }
+  if(!useCompleteImage){
+    addFurniture();
+    base.addEventListener('error',houseArtError,{once:true});
+  }else base.addEventListener('error',()=>{
+    // If the optimized complete image is unavailable, rebuild from the same V28 base and inventory.
+    base.addEventListener('error',houseArtError,{once:true});
+    base.src=assets.room;
+    addFurniture();
+  },{once:true});
+  stage.append(explorer);
   const houseJoystick=block('div','','joystick house-joystick');
   houseJoystick.setAttribute('role','group');
   houseJoystick.setAttribute('aria-label','Controle analógico da casa');
@@ -4121,7 +4100,7 @@ function renderHouse(state,visitorTo='',returnVisit=searchHouses) {
   function redraw() {
     if (!view.clientWidth || !view.clientHeight) return;
     // Fit the entire residential block at 100%; preserve the original 1024×1536 house coordinate system.
-    width = Math.min(view.clientWidth*1024/1400,view.clientHeight*1024/1814)*zoom;
+    width = Math.min(view.clientWidth/1024,view.clientHeight/1536)*1024*zoom;
     height = width*3/2;
     function bound(offset,viewSize,imageSize) {
       return imageSize <= viewSize ? (viewSize-imageSize)/2

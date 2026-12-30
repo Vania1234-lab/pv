@@ -1,8 +1,8 @@
 'use strict';
-// V27.1 — public assets only. No account, HTML navigation or API payloads are stored.
+// V28 — public assets only. No account, HTML navigation or API payloads are stored.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v25-escola-viva-v27-1-casa-20261230';
+const CACHE = PREFIX + 'v25-escola-viva-v28-casa-perspectiva-20261230';
 const ART_CACHE=PREFIX+'immutable-art-v1';
 const at = path => new URL(path,SCOPE).href;
 const STATIC = [
@@ -22,6 +22,16 @@ const STATIC = [
 const STATIC_SET=new Set(STATIC);
 // Immutable resources have hashes built from their actual file bytes.
 const IMMUTABLE_SET=new Set([
+  "images/v28/casa-vazia-720d4a6ccbff.webp",
+  "images/v28/item-pool-cb19d955aaa1.webp",
+  "images/v28/item-loungers-7937ed9040c0.webp",
+  "images/v28/item-garden-front-4de5c8f59898.webp",
+  "images/v28/item-garden-entry-326a2dde5e9d.webp",
+  "images/v28/item-lamp-5bf50e22e9a7.webp",
+  "images/v28/item-toolbox-bf4096311d5c.webp",
+  "images/v28/item-gamer-rug-65126511792a.webp",
+  "images/v28/item-rug-6904dc0d5aff.webp",
+  "images/v28/casa-completa-a7fe6e15f3ec.webp",
   "images/v27/item-air-gamer-7faadf457fa1.webp",
   "images/v27/item-air-living-06626c0d018d.webp",
   "images/v27/item-armchair-021028cac7cc.webp",
