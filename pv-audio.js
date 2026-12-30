@@ -5,7 +5,7 @@
   const modal = document.getElementById('modal');
   if (!game || !modal || typeof Audio !== 'function') return;
   const storageKey = 'pv-game-audio-v1';
-  const tracks = {vila:'./audio/vila.mp3', cafe:'./audio/vila.mp3', escola:'./audio/escola.mp3', fliperama:'./audio/fliperama.mp3'};
+  const tracks = {vila:'./audio/vila.mp3?v=25.4', cafe:'./audio/vila.mp3?v=25.4', escola:'./audio/escola.mp3', fliperama:'./audio/fliperama.mp3'};
   let volume = 50, muted = false;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -44,7 +44,9 @@
   }
   function levels(fadeIn = false) {
     const v = muted ? 0 : volume / 100;
-    const musicLevel=scene==='cafe'?.40:.74;
+    // V25.4: the Village track's MP3 gain was raised by 18 dB without re-encoding.
+    // Keep quieter café ambience and more audible school/arcade music.
+    const musicLevel=scene==='vila'?1:scene==='cafe'?.40:.90;
     if (graph) {
       const now = graph.context.currentTime;
       const gain = graph.musicGain.gain;
