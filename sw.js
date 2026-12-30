@@ -1,8 +1,8 @@
 'use strict';
-// V28 — public assets only. No account, HTML navigation or API payloads are stored.
+// V29 — public assets only. No account, HTML navigation or API payloads are stored.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v25-escola-viva-v28-casa-perspectiva-20261230';
+const CACHE = PREFIX + 'v25-escola-viva-v29-performance-20261230';
 const ART_CACHE=PREFIX+'immutable-art-v1';
 const at = path => new URL(path,SCOPE).href;
 const STATIC = [
@@ -22,6 +22,27 @@ const STATIC = [
 const STATIC_SET=new Set(STATIC);
 // Immutable resources have hashes built from their actual file bytes.
 const IMMUTABLE_SET=new Set([
+  // V29 — fingerprints of actual bytes; cache first on later visits.
+  "performance/c38b27517093/pv-arcade-hall-v26.css",
+  "performance/2dda6c344a7d/pv-arcade-hall-v26.js",
+  "performance/11cbedbd2512/pv-audio.css",
+  "performance/70ad73c89e51/pv-audio.js",
+  "performance/7e1c0352373c/pv-bank-v23.css",
+  "performance/aada06aaa3bc/pv-bank-v23.js",
+  "performance/6bdd9a21c8a4/pv-cafe-v21.css",
+  "performance/f099d34ffecd/pv-cafe-v21.js",
+  "performance/455171009031/pv-commercial.css",
+  "performance/c6e5e5bffb74/pv-commercial.js",
+  "performance/b76f0f5d90d8/pv-install.js",
+  "performance/13966e71dcb3/pv-museum-v23.css",
+  "performance/fd7604e5ce43/pv-museum-v23.js",
+  "performance/f96747b556a6/pv-pix-real.js",
+  "performance/f1c0abf982a3/pv-room-art-v25-1.css",
+  "performance/1771f8f60fd9/pv-room-art-v25-1.js",
+  "performance/fdf87e1d8583/pv-school-v11.css",
+  "performance/6c2dd7611a7d/pv-school-v11.js",
+  "performance/041e22fd9338/pv-school-v25.css",
+  "performance/490f08405042/pv-school-v25.js",
   "images/v28/casa-vazia-720d4a6ccbff.webp",
   "images/v28/item-pool-cb19d955aaa1.webp",
   "images/v28/item-loungers-7937ed9040c0.webp",

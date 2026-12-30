@@ -13,7 +13,7 @@ const nav=()=>window.navigator||{};
 const maxReady=()=>Number(nav().deviceMemory)>0&&Number(nav().deviceMemory)<=2?1:2;
 function canSpeculate(){
  const link=nav().connection||nav().mozConnection||nav().webkitConnection;
- return !link?.saveData&&!/^(slow-2g|2g|3g)$/.test(link?.effectiveType||'')&&!document.hidden;
+ return nav().onLine!==false&&!link?.saveData&&!/^(slow-2g|2g|3g)$/.test(link?.effectiveType||'')&&!(Number(nav().deviceMemory)>0&&Number(nav().deviceMemory)<=2)&&!document.hidden;
 }
 function touch(key,result){
  ready.delete(key);ready.set(key,result);
@@ -57,25 +57,27 @@ function load(key,priority='high'){
  }).finally(()=>{if(inflight.get(key)===task)inflight.delete(key);});
  inflight.set(key,task);return task.promise;
 }
+// V29: no automatic tour through all five rooms. Prepare only the room
+// the player indicates, after a short dwell, and only on a suitable device.
 let timer=null,warming=false,hintKey=null,gate=()=>false,active=false;
-const order=['school','cafe','bank','museum','arcade'];
-function schedule(delay){
- if(timer!==null||warming||!active)return;
- timer=setTimeout(()=>{timer=null;run();},delay);
+function clearHint(){if(timer!==null){clearTimeout(timer);timer=null;}hintKey=null;}
+function schedule(){
+ if(timer!==null||warming||!active||!hintKey)return;
+ timer=setTimeout(()=>{timer=null;run();},450);
 }
 function run(){
- if(!active||!canSpeculate())return;
- if(!gate()){schedule(1300);return;}
- const key=hintKey||order.find(k=>!warmed.has(k)&&!failedWarm.has(k));
- hintKey=null;if(!key)return;
+ if(!active||!canSpeculate()||!gate()){clearHint();return;}
+ const key=hintKey;hintKey=null;
+ if(!key||warmed.has(key)||failedWarm.has(key)||inflight.has(key))return;
  warming=true;
- load(key,'low').catch(()=>failedWarm.add(key)).finally(()=>{warming=false;schedule(850);});
+ load(key,'low').catch(()=>failedWarm.add(key)).finally(()=>{warming=false;schedule();});
 }
-function prime(canRun){gate=canRun;active=true;schedule(1000);}
+function prime(canRun){gate=canRun;active=true;}
 function hint(key){
- if(!active||!Object.hasOwn(sources,key)||!canSpeculate()||ready.has(key)||inflight.has(key)||failedWarm.has(key))return;
- hintKey=key;schedule(0);
+ if(!active||!Object.hasOwn(sources,key)||!canSpeculate()||ready.has(key)||warmed.has(key)||inflight.has(key)||failedWarm.has(key))return;
+ if(hintKey!==key){clearHint();hintKey=key;}
+ schedule();
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule(400);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHint();});
 window.pvRoomArtV251=Object.freeze({load,peek,prime,hint,canSpeculate});
 })();

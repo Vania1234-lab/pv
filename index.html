@@ -573,7 +573,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 #pvInstallHint{position:absolute;z-index:5;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 105px);max-width:min(310px,calc(100% - 20px));margin:0;padding:12px;color:#fff1ca;background:#14253af5;border:1px solid #d7b963;border-radius:5px;font-size:.9rem;box-shadow:0 4px 12px #0008}
 #pvInstall[hidden],#pvInstallHint[hidden]{display:none!important}
 </style>
-<script defer src="./pv-install.js"></script>
+<script defer src="./performance/b76f0f5d90d8/pv-install.js"></script>
 <style id="pvVillageLifeStyles">
 .pv-village-life{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;clip-path:inset(112px 0 0);isolation:isolate}
 .pv-village-npc,.pv-village-car{position:absolute;top:0;left:0;display:block;pointer-events:none;image-rendering:pixelated;filter:drop-shadow(1px 2px 1px #0009)}
@@ -730,8 +730,8 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 .pv-arcade-stage .pv-arcade-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(80%,260px);height:17px;z-index:8}
 @media(max-height:450px) and (orientation:landscape){.pv-arcade-stick-slot{width:94px;height:94px}.pv-arcade-bottom{padding-top:4px}}
 </style>
-<link rel="stylesheet" href="./pv-audio.css?v=25.3">
-<link rel="stylesheet" href="./pv-school-v11.css"><link rel="stylesheet" href="./pv-commercial.css?v=14.3">
+<link rel="stylesheet" href="./performance/11cbedbd2512/pv-audio.css">
+<link rel="stylesheet" href="./performance/fdf87e1d8583/pv-school-v11.css"><link rel="stylesheet" href="./performance/455171009031/pv-commercial.css">
 <style id="pvIdleStyles">
 #pvIdleWarning{width:min(420px,calc(100% - 28px));max-height:90dvh;overflow:auto;padding:23px;border:2px solid #dfbd75;border-radius:16px;background:#172334;color:#f8f2df;box-shadow:0 20px 80px #0009;font:inherit;text-align:center}
 #pvIdleWarning::backdrop{background:#070e19b5}
@@ -899,12 +899,12 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 .terms-link{display:block;font-size:.95rem;text-align:center;padding:10px}
 @media(max-height:500px){#termsForm{display:block;max-height:none}.terms-document{max-height:45dvh}.terms-confirm{gap:5px}.terms-head{padding:8px 12px}}
 </style>
-<link rel="stylesheet" href="./pv-cafe-v21.css">
-<link rel="stylesheet" href="./pv-arcade-hall-v26.css?v=26">
-<link rel="stylesheet" href="./pv-bank-v23.css">
-<link rel="stylesheet" href="./pv-museum-v23.css">
-<link rel="stylesheet" href="./pv-school-v25.css?v=25">
-<link rel="stylesheet" href="./pv-room-art-v25-1.css?v=25.1">
+<link rel="stylesheet" href="./performance/6bdd9a21c8a4/pv-cafe-v21.css">
+<link rel="stylesheet" href="./performance/c38b27517093/pv-arcade-hall-v26.css">
+<link rel="stylesheet" href="./performance/7e1c0352373c/pv-bank-v23.css">
+<link rel="stylesheet" href="./performance/13966e71dcb3/pv-museum-v23.css">
+<link rel="stylesheet" href="./performance/041e22fd9338/pv-school-v25.css">
+<link rel="stylesheet" href="./performance/f1c0abf982a3/pv-room-art-v25-1.css">
 <style id="pvMobileCameraV252">
 /* Page gestures never compete with game gestures; UI/dialogs remain scrollable. */
 button, a, summary, input, select, textarea{touch-action:manipulation}
@@ -1197,14 +1197,14 @@ button, a, summary, input, select, textarea{touch-action:manipulation}
 <header class="dialog-head"><h2 id="dialogTitle"></h2><div class="hud-wallet" aria-label="Saldo em Merit Coins"><span class="hud-coin" aria-hidden="true">🪙</span><span data-live-coins aria-live="polite">0</span><span class="hud-unit">MC</span></div><button id="close" aria-label="Voltar para a vila">Voltar</button></header>
 <div id="content"></div>
 </dialog>
-<script src="./pv-audio.js?v=25.4"></script>
-<script src="./pv-room-art-v25-1.js?v=26"></script>
-<script src="./pv-arcade-hall-v26.js?v=26"></script>
-<script src="./pv-cafe-v21.js?v=25.1"></script>
-<script src="./pv-bank-v23.js?v=25.1"></script>
-<script src="./pv-museum-v23.js?v=25.1"></script>
-<script src="./pv-school-v25.js?v=25.1"></script>
-<script src="./pv-school-v11.js"></script>
+<script src="./performance/70ad73c89e51/pv-audio.js"></script>
+<script src="./performance/1771f8f60fd9/pv-room-art-v25-1.js"></script>
+<script src="./performance/2dda6c344a7d/pv-arcade-hall-v26.js"></script>
+<script src="./performance/f099d34ffecd/pv-cafe-v21.js"></script>
+<script src="./performance/aada06aaa3bc/pv-bank-v23.js"></script>
+<script src="./performance/fd7604e5ce43/pv-museum-v23.js"></script>
+<script src="./performance/490f08405042/pv-school-v25.js"></script>
+<script src="./performance/6c2dd7611a7d/pv-school-v11.js"></script>
 <script id="pvIdleController">
 /* PV Game V11.3 — saída por inatividade no cliente.
    O relógio é independente de NPCs, heartbeat, áudio e respostas do servidor.
@@ -1424,7 +1424,11 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
     } catch {}
     idle.sessionSaved(memorySession,fresh);
   }
+  const perf={requests:0,failed:0,totalMs:0,maxMs:0};
+  window.pvPerformance=Object.freeze({snapshot:()=>Object.freeze({...perf,averageMs:perf.requests?Math.round(perf.totalMs/perf.requests):0})});
   async function request(path,{data,token,method='POST'}={}) {
+    const started=Date.now();let success=false;
+    try{
     const response = await fetch(root+path,{
       method,credentials:"omit",
       headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(data?{'Content-Type':'application/json'}:{})},
@@ -1452,7 +1456,12 @@ window.MERIT = {"url":"https://tknezdsyqgzolbpmhxna.supabase.co","key":"sb_publi
       if(error.status===429) error.message='Muitos acessos ao mesmo tempo. Aguarde alguns instantes antes de tentar novamente.';
       throw error;
     }
-    return output;
+    success=true;return output;
+    }finally{
+      const elapsed=Math.max(0,Date.now()-started);
+      perf.requests++;if(!success)perf.failed++;
+      perf.totalMs+=elapsed;perf.maxMs=Math.max(perf.maxMs,elapsed);
+    }
   }
   function sessionRequired(){
     const error=new Error('Entre com sua conta.');error.status=401;return error;
@@ -2153,9 +2162,10 @@ function block(tag,text='',className='') {
   element.className = className;
   return element;
 }
-function assetImage(src,alt) {
+function assetImage(src,alt,lazy=false) {
   const element = document.createElement('img');
   element.decoding = 'async';
+  if(lazy){element.loading='lazy';element.fetchPriority='low';}
   if(HOUSE_V27_FALLBACKS[src])element.addEventListener('error',()=>{element.src=HOUSE_V27_FALLBACKS[src];},{once:true});
   element.src = src;
   element.alt = alt;
@@ -2187,9 +2197,10 @@ function update() {
   byId('status').hidden = !state;
   byId('welcome').hidden = !!state;
   avatar.hidden = !state;
+  const goal=state?nextGoal(state):null;
   for (const [key,element] of destinationButtons) {
     element.hidden = !state;
-    element.classList.toggle('goal',!!state && key === nextGoal(state)[0]);
+    element.classList.toggle('goal',!!goal && key === goal[0]);
   }
   if (!state) return;
   byId('grade').textContent = progress.grade + 'º ano';
@@ -2198,10 +2209,10 @@ function update() {
   byId('menuNickname').textContent=avatarName.textContent||'Meu personagem';
   const ownedCount=products.filter(product=>state.items[product.id]).length;
   byId('menuHomeStatus').textContent=state.rented?ownedCount+' de '+products.length+' itens na casa':'Casa ainda não alugada';
-  guideGoal.textContent = nextGoal(state)[1];
+  guideGoal.textContent = goal[1];
   const goalButton=byId('menuGoalAction');
   goalButton.textContent='Ir agora →';
-  goalButton.setAttribute('aria-label','Ir para '+locations[nextGoal(state)[0]].name);
+  goalButton.setAttribute('aria-label','Ir para '+locations[goal[0]].name);
   const homeTile=guideNav.querySelector('[data-place="house"] small');
   if(homeTile)homeTile.textContent=state.bills_overdue?'Movimento suspenso · contas vencidas':state.rented?'Seu espaço e suas conquistas':'Alugue para começar';
   const shopTile=guideNav.querySelector('[data-place="shop"]');
@@ -3478,8 +3489,9 @@ function publishBillAlert(result){
 }
 async function refreshBillAlert(force=false){
  if(!player()?.rented){billAlert.hidden=true;return;}
- if(game.hidden||document.hidden||modal.open||menuModal.open||tutorialDialog.open||billAlertBusy)return;
- if(!force&&billAlertLast&&Date.now()-billAlertLast<BILL_ALERT_INTERVAL)return;
+ if(game.hidden||document.hidden||navigator.onLine===false||modal.open||menuModal.open||tutorialDialog.open||billAlertBusy)return;
+ // A forced refresh still shares a short cooldown with a just-completed request.
+ if(billAlertLast&&Date.now()-billAlertLast<(force?8000:BILL_ALERT_INTERVAL))return;
  billAlertBusy=true;
  billAlertLast=Date.now();
  const seq=++billAlertSequence;
@@ -3663,7 +3675,7 @@ function renderShop(state) {
     const details = block('div','','row');
     const label = block('div');
     label.append(block('h3',product.name),block('p',product.category,'muted'));
-    const preview=assetImage(product.image,'');
+    const preview=assetImage(product.image,'',true);
     const colors=art.colorsFor(product.id);
     const colorSelect=colors.length ? block('select') : null;
     if (colorSelect) {
@@ -3705,7 +3717,12 @@ function renderShop(state) {
   if (!state.rented) content.append(block('p','Pegue a chave em Minha Casa para liberar as compras.','muted'));
   if (state.rented) content.append(button('Ir para Minha Casa',()=>visit('house',focusDestination)));
   content.append(filter,notice,catalog);
-  refreshActiveShop = refresh;
+  const shopSignature=()=>JSON.stringify([state.coins,state.rented,state.bills_overdue,state.items,products.map(p=>p.price)]);
+  let lastShopSignature=shopSignature();
+  refreshActiveShop=()=>{
+    const signature=shopSignature();
+    if(signature!==lastShopSignature){lastShopSignature=signature;refresh();}
+  };
 }
 // Only color-key pixels in the continuous exterior; interior tiles, objects and blue windows remain intact.
 function removeHouseSky(data,width,height){
@@ -4490,7 +4507,7 @@ function renderHouseSummary(state,owned) {
   const items=block('ul','','house-items');
   for (const product of owned) {
     const item=block('li');
-    const thumbnail=assetImage(product.image,'');
+    const thumbnail=assetImage(product.image,'',true);
     thumbnail.loading='lazy';
     const art=window.vilaProductColors;
     const color=art.selectedColor(product.id,state.items[product.id]);
@@ -5356,24 +5373,28 @@ function showVillage() {
 }
 function startActivityTracking() {
   let lastInteraction=Date.now();
-  let sending=false;
+  let sending=false,lastAttempt=0;
   for (const name of ['pointerdown','keydown','pointermove']) {
     window.addEventListener(name,event=>{
       if(name!=='pointermove'||stick.pointerId!==null)lastInteraction=Date.now();
     },{passive:true});
   }
-  async function heartbeat() {
-    if(sending||document.hidden||Date.now()-lastInteraction>90000)return;
-    sending=true;
+  async function heartbeat(initial=false) {
+    const now=Date.now();
+    if(sending||game.hidden||document.hidden||navigator.onLine===false||now-lastInteraction>90000||lastAttempt&&now-lastAttempt<8000)return;
+    sending=true;lastAttempt=now;
     try {
       await api('play/activity');
-      accept(await api('play'));
-      if(modal.open)refreshActiveShop?.();
+      if(!initial){
+        accept(await api('play'));
+        if(modal.open)refreshActiveShop?.();
+      }
     } catch {}
     finally {sending=false;}
   }
-  heartbeat();
-  setTimeout(()=>setInterval(heartbeat,30000),Math.random()*5000);
+  heartbeat(true);
+  setTimeout(()=>setInterval(()=>heartbeat(false),30000),Math.random()*5000);
+  window.addEventListener('online',()=>{void heartbeat(false);void refreshBillAlert(true);});
 }
 byId('cancelFirstCharacter').addEventListener('click',async()=>{
   try {await api('logout'); location.reload();}
@@ -5737,8 +5758,8 @@ window.pvStartIdleSession();
     }
     // Reduced motion: no gradual animation, just switch at the midpoint.
     if (reduced.matches) opacity = opacity >= .5 ? 1 : 0;
-    dayMap.style.opacity = String(opacity);
-    gameView.dataset.vilaPhase = phase;
+    if(dayMap.style.opacity!==String(opacity))dayMap.style.opacity=String(opacity);
+    if(gameView.dataset.vilaPhase!==phase)gameView.dataset.vilaPhase=phase;
   }
   function sync() {
     if (timer !== null) { clearInterval(timer); timer = null; }
@@ -5758,5 +5779,5 @@ window.pvStartIdleSession();
   sync();
 })();
 </script>
-<script src="./pv-pix-real.js?v=14.3"></script><script src="./pv-commercial.js?v=24"></script></body>
+<script src="./performance/f96747b556a6/pv-pix-real.js"></script><script src="./performance/c6e5e5bffb74/pv-commercial.js"></script></body>
 </html>
