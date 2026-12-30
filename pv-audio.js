@@ -202,10 +202,8 @@
     parent.append(box);
     controls.push({down, up, value, toggle:mute});
   }
-  makeControls(document.getElementById('map'), 'map');
-  makeControls(document.querySelector('#modal .dialog-head'), 'dialog');
-  makeControls(document.querySelector('#menuModal .menu-head'), 'menu');
-  makeControls(document.querySelector('#tutorialDialog .tutorial-header'), 'tutorial');
+  // V25.3: one shared volume control, exclusively in the Village menu.
+  makeControls(document.getElementById('pvMenuSound'), 'menu');
   levels();
   refreshControls();
   // Audio playback begins only after interaction and entry into the game.

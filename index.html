@@ -729,7 +729,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 .pv-arcade-stage .pv-arcade-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(80%,260px);height:17px;z-index:8}
 @media(max-height:450px) and (orientation:landscape){.pv-arcade-stick-slot{width:94px;height:94px}.pv-arcade-bottom{padding-top:4px}}
 </style>
-<link rel="stylesheet" href="./pv-audio.css">
+<link rel="stylesheet" href="./pv-audio.css?v=25.3">
 <link rel="stylesheet" href="./pv-school-v11.css"><link rel="stylesheet" href="./pv-commercial.css?v=14.3">
 <style id="pvIdleStyles">
 #pvIdleWarning{width:min(420px,calc(100% - 28px));max-height:90dvh;overflow:auto;padding:23px;border:2px solid #dfbd75;border-radius:16px;background:#172334;color:#f8f2df;box-shadow:0 20px 80px #0009;font:inherit;text-align:center}
@@ -920,6 +920,26 @@ button, a, summary, input, select, textarea{touch-action:manipulation}
   #mapReset{top:calc(max(10px,env(safe-area-inset-top)) + 68px)}
 }
 @media(max-width:390px){#mapReset{min-width:90px}}
+</style>
+<style id="pvControlsV253">
+/* Smaller movement sticks; the drag handle remains an easy touch target. */
+#map,.house-view,.cafe-stage{--pv-stick-safe-left:env(safe-area-inset-left,0px);--pv-stick-safe-right:env(safe-area-inset-right,0px);--pv-stick-safe-top:env(safe-area-inset-top,0px);--pv-stick-safe-bottom:env(safe-area-inset-bottom,0px)}
+#game.playing #joystick{width:clamp(108px,13vw,134px)}
+#modal .house-joystick{width:clamp(104px,12vw,128px)}
+#modal.cafe-expanded[open] .cafe-joystick{width:clamp(106px,22vw,128px)}
+#modal .pv-arcade-stick,.pv-arcade-stick-slot{width:clamp(112px,19dvh,144px);height:clamp(112px,19dvh,144px)}
+#game.playing #joystick .joystick-grip,#modal .joystick .joystick-grip{top:-22px;width:44px;height:38px;min-height:38px;padding:0}
+#game.playing #mapWallet,#game.playing #billAlert,#game.playing #mapEnter{z-index:7}
+#game.playing #guide,#game.playing #mapReset{z-index:20}
+@media(max-width:700px){
+ #game.playing #joystick{width:clamp(106px,30vw,132px)}
+ #modal .house-joystick{width:clamp(100px,28vw,124px)}
+ #modal.cafe-expanded[open] .cafe-joystick{width:clamp(102px,28vw,120px)}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #game.playing #joystick,#modal .house-joystick,#modal.cafe-expanded[open] .cafe-joystick{width:clamp(94px,28dvh,112px)}
+ #modal .pv-arcade-stick,.pv-arcade-stick-slot{width:clamp(96px,29dvh,120px);height:clamp(96px,29dvh,120px)}
+}
 </style>
 </head>
 <body>
@@ -1148,7 +1168,8 @@ button, a, summary, input, select, textarea{touch-action:manipulation}
 <nav id="menuNav" aria-label="Atalhos da Vila Mérit"></nav>
 <div class="menu-extra"><button id="visitHouses" class="menu-social" type="button"><span class="menu-social-icon" aria-hidden="true">🏘️</span><span class="menu-social-copy"><strong>Visitar casas</strong><small>Tenha sua casa e as contas em dia</small></span><span aria-hidden="true">→</span></button><button id="changeCharacter" type="button"><span class="menu-social-icon" aria-hidden="true">👤</span><span class="menu-social-copy"><strong>Personalizar avatar</strong></span></button><button id="replayTutorial" type="button">❔ Rever tutorial da Vila</button></div>
 <details class="menu-settings" open>
-<summary>⚙️ Câmera e controles</summary>
+<summary>⚙️ Câmera, controles e som</summary>
+<div id="pvMenuSound"><span class="pv-audio-label">Som do jogo</span></div>
 <div id="mapTools" class="map-tools" role="group" aria-label="Câmera da vila">
 <button id="zoomOut" type="button" aria-label="Afastar o mapa">−</button>
 <output id="zoomLevel" class="zoom-value" aria-label="Zoom do mapa"></output>
@@ -1156,7 +1177,7 @@ button, a, summary, input, select, textarea{touch-action:manipulation}
 <button id="follow" type="button" aria-pressed="true">Seguir personagem</button>
 <button id="overview" type="button">Ver vila toda</button>
 </div>
-<p class="guide-note">Use a alavanca, as setas ou WASD para andar. Segure e arraste a aba ⠿ da alavanca para mudar sua posição. Arraste o mapa para explorar e use a pinça, os botões +/− ou a roda do mouse para ajustar o zoom. Use Centralizar para voltar ao personagem.</p>
+<p class="guide-note">Use a alavanca, as setas ou WASD para andar. Segure e arraste a aba ⠿ da alavanca para posicioná-la onde preferir. A posição fica salva neste aparelho. Arraste o mapa para explorar e use a pinça, os botões +/− ou a roda do mouse para ajustar o zoom. Use Centralizar para voltar ao personagem.</p>
 </details>
 <p id="menuNotice" class="guide-note" role="status" hidden></p>
 </div>
@@ -1174,7 +1195,7 @@ button, a, summary, input, select, textarea{touch-action:manipulation}
 <header class="dialog-head"><h2 id="dialogTitle"></h2><div class="hud-wallet" aria-label="Saldo em Merit Coins"><span class="hud-coin" aria-hidden="true">🪙</span><span data-live-coins aria-live="polite">0</span><span class="hud-unit">MC</span></div><button id="close" aria-label="Voltar para a vila">Voltar</button></header>
 <div id="content"></div>
 </dialog>
-<script src="./pv-audio.js"></script>
+<script src="./pv-audio.js?v=25.3"></script>
 <script src="./pv-room-art-v25-1.js?v=25.1"></script>
 <script src="./pv-cafe-v21.js?v=25.1"></script>
 <script src="./pv-bank-v23.js?v=25.1"></script>
@@ -4953,16 +4974,43 @@ function installMovableStick(control,container,key,canStart,options={}){
   let saved=null,drag=null;
   try{const v=JSON.parse(localStorage.getItem(storageKey));if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y))saved=v;}catch{}
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  // Keep the whole control and its grip inside the playable area, without
+  // the old blanket 150px top / 56px bottom restrictions.
+  const protectedSelector=key==='vila'
+    ? '#guide,#mapReset,#mapWallet,#billAlert,#mapEnter'
+    : key==='casa'
+      ? '#close,.dialog-head .hud-wallet,.house-screen-nav,.house-camera-controls,.house-destination,.house-visit-actions'
+      : '.cafe-camera-tools,.cafe-dest-toggle,.cafe-destinations,.cafe-action-area';
+  const host=key==='vila'?container:(container.closest('#modal')||container);
+  const protectedElements=()=>Array.from(host.querySelectorAll(protectedSelector));
   function bounds(){
     const w=control.offsetWidth,h=control.offsetHeight,W=container.clientWidth,H=container.clientHeight;
-    const left=8,top=Math.min(key==="vila"?150:64,Math.max(16,H-h-56));
-    return {left,top,right:Math.max(left,W-w-8),bottom:Math.max(top,H-h-56)};
+    const gripAbove=Math.max(0,-grip.offsetTop);
+    const style=getComputedStyle(container),safe=side=>Math.max(4,(parseFloat(style.getPropertyValue("--pv-stick-safe-"+side))||0)+4);
+    const left=Math.min(safe("left"),Math.max(0,W-w-4)),top=Math.min(gripAbove+safe("top"),Math.max(0,H-h-4));
+    return {left,top,right:Math.max(left,W-w-safe("right")),bottom:Math.max(top,H-h-safe("bottom")),w,h,gripAbove};
+  }
+  function avoidControls(x,y,b){
+    const rect=container.getBoundingClientRect(),gap=4;
+    const blocks=protectedElements().map(el=>el.getBoundingClientRect())
+      .filter(r=>r.width>0&&r.height>0&&r.right>rect.left&&r.left<rect.right&&r.bottom>rect.top&&r.top<rect.bottom)
+      .map(r=>({left:r.left-rect.left-container.clientLeft-gap,right:r.right-rect.left-container.clientLeft+gap,
+        top:r.top-rect.top-container.clientTop-gap,bottom:r.bottom-rect.top-container.clientTop+gap}));
+    const xs=[x,b.left,b.right],ys=[y,b.top,b.bottom];
+    for(const r of blocks){xs.push(clamp(r.left-b.w,b.left,b.right),clamp(r.right,b.left,b.right));ys.push(clamp(r.top-b.h,b.top,b.bottom),clamp(r.bottom+b.gripAbove,b.top,b.bottom));}
+    let best=null,bestDistance=Infinity;
+    for(const px of xs)for(const py of ys){
+      if(blocks.some(r=>px<r.right&&px+b.w>r.left&&py-b.gripAbove<r.bottom&&py+b.h>r.top))continue;
+      const d=(px-x)**2+(py-y)**2;
+      if(d<bestDistance){best={x:px,y:py};bestDistance=d;}
+    }
+    return best||{x,y};
   }
   function apply(){
     if(!saved||!container.clientWidth||!container.clientHeight||!control.offsetWidth)return;
-    const b=bounds();
-    control.style.left=(b.left+clamp(saved.x,0,1)*(b.right-b.left))+'px';
-    control.style.top=(b.top+clamp(saved.y,0,1)*(b.bottom-b.top))+'px';
+    const b=bounds(),x=b.left+clamp(saved.x,0,1)*(b.right-b.left),y=b.top+clamp(saved.y,0,1)*(b.bottom-b.top);
+    const pos=avoidControls(x,y,b);
+    control.style.left=pos.x+'px';control.style.top=pos.y+'px';
     control.style.right='auto';control.style.bottom='auto';
   }
   function place(x,y,persist=false){
@@ -5000,6 +5048,7 @@ function installMovableStick(control,container,key,canStart,options={}){
   grip.addEventListener('click',event=>{event.stopPropagation();event.preventDefault();},options);
   const observer=new ResizeObserver(apply);
   observer.observe(container);observer.observe(control);
+  for(const element of protectedElements())observer.observe(element);
   options.signal?.addEventListener('abort',()=>observer.disconnect(),{once:true});
   apply();
 }
