@@ -2,9 +2,10 @@
 // V24 — public assets only. No account, HTML navigation or API payloads are stored.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v24-performance-20261229';
+const CACHE = PREFIX + 'v25-escola-viva-20261229';
 const at = path => new URL(path,SCOPE).href;
 const STATIC = [
+  'pv-school-v25.js?v=25','pv-school-v25.css?v=25',
   'pv-cafe-v21.js?v=24','pv-bank-v23.js?v=24','pv-museum-v23.js?v=24','pv-commercial.js?v=24',
   'pv-museum-v23.js', 'pv-museum-v23.css', 'images/pv-museu-v23.png',
   'pv-bank-v23.js', 'pv-bank-v23.css', 'images/pv-banco-v23.png', 'images/pv-banco-funcionarios-v23.png',
@@ -15,6 +16,7 @@ const STATIC = [
 const STATIC_SET=new Set(STATIC);
 // Immutable resources have hashes built from their actual file bytes.
 const IMMUTABLE_SET=new Set([
+  'images/v25/pv-escola-a17496dba4df.webp',
   "images/v24/capa-retrato-fec832b66f78.webp",
   "images/v24/capa-paisagem-6ae27e733aa7.webp",
   "images/v24/vila-noite-256f4581bc6f.webp",

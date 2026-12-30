@@ -1,0 +1,44 @@
+/* V25: classroom uses the responsive interior shell from V24. */
+#modal.school-expanded[open] .cafe-stage{background:#243d2e}
+#modal.school-expanded[open] .school-live-panel{padding:clamp(10px,2vw,22px);background:#f4e6c9;color:#322b1f}
+#modal.school-expanded[open] .school-live-head{
+ position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;
+ flex-wrap:wrap;gap:8px;padding:8px;background:#ead8ad;border:1px solid #b69a61;border-radius:8px
+}
+#modal.school-expanded[open] .school-live-head strong{font-size:clamp(.85rem,2.5vw,1rem);color:#355241}
+#modal.school-expanded[open] .school-study-root{display:grid;gap:12px;min-width:0}
+#modal.school-expanded[open] .school-live-progress{
+ padding:10px 12px;border:1px solid #b09a60;border-radius:6px;background:#fff1c8;
+ color:#30513f;font-weight:800
+}
+#modal.school-expanded[open] .school-live-board{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;
+ background:#163c2d;border:6px solid #a47443;border-radius:7px;
+ padding:clamp(9px,2vw,20px);box-shadow:inset 0 0 0 2px #dfb66e,0 3px #79542f;
+}
+#modal.school-expanded[open] .school-live-board button.school-room{
+ grid-area:auto!important;min-height:100px;min-width:0;padding:9px 5px;
+ background:#224b38;color:#fff0c7;border:1px solid #97ae81;border-radius:5px;
+ box-shadow:none;overflow-wrap:anywhere;font-size:1rem;
+}
+#modal.school-expanded[open] .school-live-board button.school-room:hover{
+ background:#346047;border-color:#ffe1a0;color:#fff4d4
+}
+#modal.school-expanded[open] .school-live-board .room-icon{font-size:1.5rem}
+#modal.school-expanded[open] .school-live-board .room-name{font-size:clamp(.9rem,2.7vw,1.12rem)}
+#modal.school-expanded[open] .school-live-board .room-progress{font-size:.77rem;color:#e5dcb6}
+#modal.school-expanded[open] .school-live-board .room-meter{background:#0d2b21}
+#modal.school-expanded[open] .school-live-board .room-meter span{background:#a1cb89}
+#modal.school-expanded[open] .school-study-root .options button{
+ background:#fff0cb;color:#392d20;border:2px solid #ad8650;
+ min-height:58px;font-size:1.03rem;line-height:1.35;padding:12px;text-align:left;
+}
+#modal.school-expanded[open] .school-study-root .options button:hover:not(:disabled){background:#ffe2a3}
+#modal.school-expanded[open] .school-study-root .options button.correct{background:#c6dfad;color:#284721;border-color:#64864c;opacity:1}
+#modal.school-expanded[open] .school-study-root .options button.incorrect{background:#f3c5ad;color:#742b21;border-color:#ad5842;opacity:1}
+#modal.school-expanded[open] .school-study-root .options button:disabled:not(.correct):not(.incorrect){opacity:.7}
+@media(max-width:600px){
+ #modal.school-expanded[open] .school-live-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;border-width:4px}
+ #modal.school-expanded[open] .school-live-board button.school-room{min-height:86px}
+ #modal.school-expanded[open] .school-live-head button{min-height:48px!important;font-size:.91rem!important}
+}
