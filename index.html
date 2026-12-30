@@ -899,6 +899,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 @media(max-height:500px){#termsForm{display:block;max-height:none}.terms-document{max-height:45dvh}.terms-confirm{gap:5px}.terms-head{padding:8px 12px}}
 </style>
 <link rel="stylesheet" href="./pv-cafe-v21.css">
+<link rel="stylesheet" href="./pv-arcade-hall-v26.css?v=26">
 <link rel="stylesheet" href="./pv-bank-v23.css">
 <link rel="stylesheet" href="./pv-museum-v23.css">
 <link rel="stylesheet" href="./pv-school-v25.css?v=25">
@@ -1196,7 +1197,8 @@ button, a, summary, input, select, textarea{touch-action:manipulation}
 <div id="content"></div>
 </dialog>
 <script src="./pv-audio.js?v=25.4"></script>
-<script src="./pv-room-art-v25-1.js?v=25.1"></script>
+<script src="./pv-room-art-v25-1.js?v=26"></script>
+<script src="./pv-arcade-hall-v26.js?v=26"></script>
 <script src="./pv-cafe-v21.js?v=25.1"></script>
 <script src="./pv-bank-v23.js?v=25.1"></script>
 <script src="./pv-museum-v23.js?v=25.1"></script>
@@ -2783,7 +2785,7 @@ function arcadePreview(canvas,mode){
  }
 }
 // Arcade access is authoritative in the same Supabase project as the wallet.
-let arcadeAccess=null,arcadeBusy=false,arcadeRequestSeq=0;
+let arcadeAccess=null,arcadeBusy=false,arcadeRequestSeq=0,arcadeHallPosition=null;
 function arcadeNonce(){return crypto.randomUUID();}
 function fitArcadeAccess(data){
  if(!Number.isInteger(data?.arcade_tokens)||data.arcade_tokens<0||data.arcade_tokens>4||typeof data.arcade_locked!=='boolean')throw new Error('Fliperama indisponível. Não houve confirmação do servidor.');
@@ -2818,7 +2820,7 @@ function arcadeLoadingBar(){
  bar.append(block('div','','pv-loading-fill'));bar.hidden=true;return bar;
 }
 function openArcade(){
- disposeArcade();arcadeAccess=null;
+ disposeArcade();arcadeAccess=null;arcadeHallPosition=null;
  byId('dialogTitle').textContent='Fliperama Mérit';
  const root=block('section','','pv-arcade pv-arcade-rules');
  const intro=block('div','','pv-arcade-rule-intro');
@@ -2866,7 +2868,7 @@ function openArcade(){
      purchaseNonce=null;render(result);
     }catch(error){if(active()){msg.textContent=error.message||'Não foi possível confirmar. Tente novamente.';buy.disabled=false;}}finally{loading.hidden=true;}
    },'primary');
-   choices.append(buy);
+   choices.append(buy,button('Entrar no salão e visitar o balcão',()=>openArcadeHall(true)));
   }
   choices.append(button('Voltar à vila',arcadeClose));
  }
@@ -2879,15 +2881,15 @@ function openArcade(){
  void check();
 }
 
-async function openArcadeHall(){
+async function openArcadeHall(allowEmpty=false){
  if(arcadeBusy)return;
  const previous=content.firstElementChild,loading=content.querySelector('.pv-arcade-loading');
  if(loading)loading.hidden=false;
  try{
   const access=await arcadeCall('status');
   if(!modal.open||content.firstElementChild!==previous)return;
-  if(access.locked||access.tokens<1){openArcade();return;}
-  renderArcadeHall();
+  if(access.locked||(allowEmpty!==true&&access.tokens<1)||(access.tokens<1&&access.coins<1)){openArcade();return;}
+  void renderArcadeHall();
  }catch(error){
   if(modal.open&&content.firstElementChild===previous){
    const notice=content.querySelector('.pv-arcade-rule-msg,.pv-arcade-status');
@@ -2895,7 +2897,42 @@ async function openArcadeHall(){
   }
  }finally{if(loading)loading.hidden=true;}
 }
-function renderArcadeHall(){
+async function renderArcadeHall(){
+ disposeArcade();
+ const fallback=()=>{if(arcadeAccess?.tokens>0)renderArcadeHallClassic();else openArcade();};
+ if(!window.pvArcadeHallV26){fallback();return;}
+ byId('dialogTitle').textContent='Fliperama Mérit';
+ let active=true,controller=null,timer=null,buyNonce=null;
+ const cleanup=()=>{
+  if(!active)return;active=false;clearInterval(timer);cancelPendingRoomArt('arcade');controller?.dispose();
+  modal.classList.remove('cafe-expanded','arcade-hall-expanded');
+  if(modal.hasAttribute('data-room-back')&&byId('dialogTitle').textContent==='Fliperama Mérit')setRoomBackLabel(null);
+  if(disposeArcade===cleanup)disposeArcade=()=>{};
+ };
+ disposeArcade=cleanup;
+ modal.classList.add('cafe-expanded','arcade-hall-expanded');
+ modal.setAttribute('data-room-back','');byId('close').textContent='← Voltar à vila';
+ const art=await awaitRoomArt('arcade',requestRoomArt('arcade'),()=>active,null);
+ if(art===ROOM_ART_CANCELLED||!active||!modal.open){cleanup();return;}
+ if(!art?.background){cleanup();fallback();return;}
+ try{
+  controller=window.pvArcadeHallV26.mount({root:content,modal,roomArt:art,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},position:arcadeHallPosition,access:arcadeAccess,record:arcadeRecord,
+   play:(mode,position)=>{if(!active||arcadeBusy||!Object.hasOwn(arcadeModes,mode))return;arcadeHallPosition=position;playArcade(mode);},
+   buy:async()=>{
+    if(!active||arcadeBusy)throw new Error('Aguarde a confirmação da operação.');
+    buyNonce??=arcadeNonce();const result=await arcadeCall('buy',buyNonce);
+    if(!active)throw new Error('Confira suas fichas ao retornar.');
+    buyNonce=null;if(result.locked){openArcade();throw new Error('Acesso bloqueado. Confira suas contas.');}return result;
+   }
+  });
+  timer=setInterval(async()=>{
+   if(!active||arcadeBusy||controller.busy||document.hidden||!modal.open)return;
+   try{const access=await arcadeCall('status');if(!active||!modal.open)return;if(access.locked){openArcade();return;}controller.setAccess(access);}
+   catch{if(active&&modal.open)openArcade();}
+  },30000);
+ }catch{cleanup();if(modal.open)fallback();}
+}
+function renderArcadeHallClassic(){
  disposeArcade();
  byId('dialogTitle').textContent='Fliperama Mérit';
  const root=block('section','','pv-arcade pv-arcade-hall');
@@ -3004,7 +3041,7 @@ function playArcade(mode){
  const start=button('Jogar · 1 ficha',()=>{void startRound();},'primary');
  const pause=button('Pausar',()=>{if(state==='running')suspend();else if(state==='paused')void startRound();});
  pause.disabled=true;
- const back=button('← Máquinas',()=>{if(!arcadeBusy)arcadeBack();});
+ const back=button('← Voltar ao salão',()=>{if(!arcadeBusy)arcadeBack();});
  const sportAction=(mode==='penalty'||mode==='volley')?button(mode==='penalty'?'Chutar':'Saltar / Rebater',()=>{if(state==='running'){sports.action();draw();}},'pv-arcade-sport-action'):null;
  if(sportAction){sportAction.disabled=true;actions.append(sportAction);}actions.append(start,pause,back);
  let state='ready',score=0,best=arcadeRecord(mode),raf=null,last=null,acc=0,body,food,dir,nextDir,turnUsed,lane,cars,travel,spawnAt;
@@ -3348,9 +3385,9 @@ function show(key) {
   disposeBank();
   disposeMuseum();
   disposeSchool();
+  disposeArcade();
   setRoomBackLabel(key);
   window.pvAudio?.setScene(key==='school'?'escola':key==='arcade'?'fliperama':key==='cafe'?'cafe':'vila');
-  disposeArcade();
   refreshActiveShop = null;
   disposeHouse();
   byId('dialogTitle').textContent = locations[key].name;
@@ -4980,7 +5017,7 @@ function installMovableStick(control,container,key,canStart,options={}){
     ? '#guide,#mapReset,#mapWallet,#billAlert,#mapEnter'
     : key==='casa'
       ? '#close,.dialog-head .hud-wallet,.house-screen-nav,.house-camera-controls,.house-destination,.house-visit-actions'
-      : '.cafe-camera-tools,.cafe-dest-toggle,.cafe-destinations,.cafe-action-area';
+      : '.cafe-camera-tools,.cafe-dest-toggle,.cafe-destinations,.cafe-action-area,.arcade-hall-tickets';
   const host=key==='vila'?container:(container.closest('#modal')||container);
   const protectedElements=()=>Array.from(host.querySelectorAll(protectedSelector));
   function bounds(){
