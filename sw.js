@@ -1,8 +1,8 @@
 'use strict';
-// V27 — public assets only. No account, HTML navigation or API payloads are stored.
+// V27.1 — public assets only. No account, HTML navigation or API payloads are stored.
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'pv-game-pwa:' + SCOPE.pathname + ':';
-const CACHE = PREFIX + 'v25-escola-viva-v27-casa-20261230';
+const CACHE = PREFIX + 'v25-escola-viva-v27-1-casa-20261230';
 const ART_CACHE=PREFIX+'immutable-art-v1';
 const at = path => new URL(path,SCOPE).href;
 const STATIC = [
@@ -31,7 +31,7 @@ const IMMUTABLE_SET=new Set([
   "images/v27/item-bed-eb14997a16eb.webp",
   "images/v27/item-bike-57786f4a112f.webp",
   "images/v27/item-car-d9bb648ef969.webp",
-  "images/v27/casa-completa-7e76cea03278.webp",
+  "images/v27/casa-completa-c663e1838e88.webp",
   "images/v27/casa-vazia-76666c6e212b.webp",
   "images/v27/item-cooler-d1ffe3cf571e.webp",
   "images/v27/item-curtain-1cd33f0ce08e.webp",
@@ -46,7 +46,7 @@ const IMMUTABLE_SET=new Set([
   "images/v27/item-garden-east-4d99e0e64268.webp",
   "images/v27/item-garden-entry-2f81efc20cc3.webp",
   "images/v27/item-garden-front-4dcdec34aad6.webp",
-  "images/v27/item-lamp-5c0a889b9434.webp",
+  "images/v27/item-lamp-4dd51f153317.webp",
   "images/v27/item-laundry-shelf-49279a5f9f80.webp",
   "images/v27/item-loungers-44fe81ad0555.webp",
   "images/v27/item-motorbike-79cd1de16e57.webp",
@@ -64,7 +64,7 @@ const IMMUTABLE_SET=new Set([
   "images/v27/item-sofa-8378c54a6757.webp",
   "images/v27/item-stove-ff1703cc26ea.webp",
   "images/v27/item-table-272d9167da73.webp",
-  "images/v27/item-toolbox-4a0219d969b7.webp",
+  "images/v27/item-toolbox-2b686f0051d7.webp",
   "images/v27/item-tree-1d6656dcde97.webp",
   "images/v27/item-tropical-e50d99946c8a.webp",
   "images/v27/item-tv-5d908f208aa5.webp",
