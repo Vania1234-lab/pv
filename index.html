@@ -901,6 +901,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <link rel="stylesheet" href="./pv-cafe-v21.css">
 <link rel="stylesheet" href="./pv-bank-v23.css">
 <link rel="stylesheet" href="./pv-museum-v23.css">
+<link rel="stylesheet" href="./pv-school-v25.css?v=25">
 </head>
 <body>
 <div id="pvLoadingScreen" class="pv-loading-screen" role="status" aria-live="polite">
@@ -1157,6 +1158,7 @@ dialog.house-expanded[open]{display:grid;grid-template-rows:auto minmax(0,1fr);w
 <script src="./pv-cafe-v21.js?v=24"></script>
 <script src="./pv-bank-v23.js?v=24"></script>
 <script src="./pv-museum-v23.js?v=24"></script>
+<script src="./pv-school-v25.js?v=25"></script>
 <script src="./pv-school-v11.js"></script>
 <script id="pvIdleController">
 /* PV Game V11.3 — saída por inatividade no cliente.
@@ -2394,8 +2396,7 @@ function visit(key, trigger) {
   focusDestination=trigger;
   positionAvatar(locations[key].door);
   followPlayer();
-  if (key === 'school') refreshSchool();
-  else show(key);
+  show(key);
 }
 function enterNearby(trigger) {
   if (canMove() && nearDoor) visit(nearDoor,trigger);
@@ -2410,6 +2411,9 @@ const SCHOOL_SUBJECTS=[
  {key:'ingles',label:'Inglês',icon:'🇬🇧',bg:'#e2e9fa',edge:'#839ed5'}
 ];
 let schoolRequest=0;
+let schoolController=null,schoolOpenVersion=0;
+function schoolContent(){return schoolController?.studyRoot||content;}
+function disposeSchool(){schoolOpenVersion++;schoolRequest++;schoolController?.dispose();schoolController=null;}
 function schoolName(key){return SCHOOL_SUBJECTS.find(s=>s.key===key)?.label||'Escola';}
 async function schoolApi(subject,action,index=null,choice=null,attempt=null){
  const result=await api('play/school-subject',{p_subject:subject,p_action:action,p_index:index,p_choice:choice,p_attempt:attempt});
@@ -2419,40 +2423,47 @@ async function schoolApi(subject,action,index=null,choice=null,attempt=null){
 function refreshSchool(){return loadSchool(null);}
 function schoolCreditCallbacks(subject=null){return {refresh:()=>loadSchool(subject),history:openSchoolPerformance};}
 function openSchoolPerformance(){
+ const target=schoolContent();
  window.pvAudio?.setScene('escola');
  ++schoolRequest;
  byId('dialogTitle').textContent='Meu Desempenho';
  const root=block('section','','pv11-dashboard');
- content.replaceChildren(root);
+ target.replaceChildren(root);
  if(!modal.open)modal.showModal();
  if(!window.pvSchoolV11){root.append(block('p','Atualize o aplicativo para carregar o painel.','notice'),button('Voltar ao mapa da escola',refreshSchool,'primary'));return;}
- window.pvSchoolV11.openPerformance({root,request:filters=>api('play/school-performance',filters),back:refreshSchool,subjects:SCHOOL_SUBJECTS,active:()=>modal.open&&content.contains(root)});
+ window.pvSchoolV11.openPerformance({root,request:filters=>api('play/school-performance',filters),back:refreshSchool,subjects:SCHOOL_SUBJECTS,active:()=>modal.open&&content.contains(target)&&target.contains(root)});
 }
 async function loadSchool(subject){
+ const target=schoolContent();
  window.pvAudio?.setScene('escola');
  const request=++schoolRequest;
  refreshActiveShop=null;
  disposeHouse();
  byId('dialogTitle').textContent=subject?schoolName(subject):'Escola · Mapa das salas';
  const loading=block('p','Carregando a escola…','muted');
- content.replaceChildren(loading);
+ target.replaceChildren(loading);
  if(!modal.open)modal.showModal();
  try{
   const result=await schoolApi(subject,subject?'open':'map');
-  if(request!==schoolRequest||!modal.open||!content.contains(loading))return;
+  if(request!==schoolRequest||!modal.open||!target.contains(loading))return;
   if(subject)renderSubject(subject,result);else renderSchoolMap(result);
  }catch(error){
-  if(request!==schoolRequest||!modal.open||!content.contains(loading))return;
+  if(request!==schoolRequest||!modal.open||!target.contains(loading))return;
   showError(loading,error);
-  content.append(button('Tentar novamente',()=>loadSchool(subject),'primary'));
-  if(subject)content.append(button('Voltar ao mapa da escola',refreshSchool));
+  target.append(button('Tentar novamente',()=>loadSchool(subject),'primary'));
+  if(subject)target.append(button('Voltar ao mapa da escola',refreshSchool));
  }
 }
 function renderSchoolMap(result){
- byId('dialogTitle').textContent='Escola · Mapa das salas';
- content.replaceChildren(block('p',progress.grade+'º ano • Escolha uma sala para responder aos desafios.','muted'));
- if(window.pvSchoolV11)content.append(window.pvSchoolV11.creditPanel(result.school_credit,schoolCreditCallbacks()));
- const map=block('div','','school-map');
+ const target=schoolContent();
+ byId('dialogTitle').textContent=schoolController?'Escola · Quadro de matérias':'Escola · Mapa das salas';
+ target.replaceChildren(block('p',progress.grade+'º ano • '+(schoolController?'Escolha uma matéria no quadro.':'Escolha uma sala para responder aos desafios.'),'muted'));
+ if(window.pvSchoolV11)target.append(window.pvSchoolV11.creditPanel(result.school_credit,schoolCreditCallbacks()));
+ if(schoolController&&window.pvSchoolV11?.validCredit(result.school_credit)){
+  const used=result.school_credit.used_today,available=result.school_credit.available;
+  target.append(block('p',used>=16?'Você utilizou '+used+' créditos hoje. '+(available>0?'Ainda tem créditos acumulados!':'Confira seu desempenho.'):used+' de 16 créditos diários utilizados. Escolha uma matéria.','school-live-progress'));
+ }
+ const map=block('div','',schoolController?'school-live-board':'school-map');
  map.setAttribute('aria-label','Mapa das disciplinas');
  for(const room of SCHOOL_SUBJECTS){
   const stat=result.school_map?.[room.key];
@@ -2462,30 +2473,32 @@ function renderSchoolMap(result){
   const total=stat?.total??0,completed=stat?.completed??0;
   const meter=block('div','','room-meter'),fill=block('span');
   fill.style.width=(total?Math.min(100,100*completed/total):0)+'%';meter.append(fill);
-  tile.append(icon,block('span',room.label,'room-name'),block('span',total?completed+'/'+total+' finalizados':'Sem questões ainda','room-progress'),meter);
+  tile.append(icon,block('span',(schoolController&&total>0&&completed>=total?'✓ ':'')+room.label,'room-name'),block('span',total?completed+'/'+total+' finalizados':'Sem questões ainda','room-progress'),meter);
   map.append(tile);
  }
- const hall=block('div','Corredor da escola','school-hall');map.append(hall);
- content.append(map,button('Voltar à vila',()=>modal.close()));
+ if(!schoolController){const hall=block('div','Corredor da escola','school-hall');map.append(hall);}
+ target.append(map);
+ if(!schoolController)target.append(button('Voltar à vila',()=>modal.close()));
 }
 function renderSubject(subject,result){
+ const target=schoolContent();
  byId('dialogTitle').textContent=schoolName(subject);
- content.replaceChildren();
+ target.replaceChildren();
  const navigation=block('div','','school-navigation');
- navigation.append(button('← Mapa da escola',refreshSchool),block('span',progress.grade+'º ano','muted'));
- content.append(navigation);
- if(window.pvSchoolV11)content.append(window.pvSchoolV11.creditPanel(result.school_credit,schoolCreditCallbacks(subject)));
+ navigation.append(button(schoolController?'← Quadro de matérias':'← Mapa da escola',refreshSchool),block('span',progress.grade+'º ano','muted'));
+ target.append(navigation);
+ if(window.pvSchoolV11)target.append(window.pvSchoolV11.creditPanel(result.school_credit,schoolCreditCallbacks(subject)));
  const stat=result.subject_school;
- if(!stat){content.append(block('p','Não foi possível carregar esta disciplina.','notice'),button('Atualizar',()=>loadSchool(subject),'primary'));return;}
- content.append(block('p',stat.completed+'/'+stat.total+' desafios finalizados','muted'));
- if(!stat.total){content.append(block('h3','Nenhuma questão cadastrada ainda'),block('p','Novos desafios aparecerão aqui quando forem publicados.'),button('Escolher outra matéria',refreshSchool,'primary'));return;}
- if(stat.next_index===null){content.append(block('h3','Você terminou os desafios desta matéria!'),block('p','Continue estudando em outra sala.'),button('Escolher outra matéria',refreshSchool,'primary'));return;}
- if(!Array.isArray(result.subject_question)){content.append(block('p','Desafio indisponível.','notice'),button('Atualizar',()=>loadSchool(subject),'primary'));return;}
+ if(!stat){target.append(block('p','Não foi possível carregar esta disciplina.','notice'),button('Atualizar',()=>loadSchool(subject),'primary'));return;}
+ target.append(block('p',stat.completed+'/'+stat.total+' desafios finalizados','muted'));
+ if(!stat.total){target.append(block('h3','Nenhuma questão cadastrada ainda'),block('p','Novos desafios aparecerão aqui quando forem publicados.'),button('Escolher outra matéria',refreshSchool,'primary'));return;}
+ if(stat.next_index===null){target.append(block('h3','Você terminou os desafios desta matéria!'),block('p','Continue estudando em outra sala.'),button('Escolher outra matéria',refreshSchool,'primary'));return;}
+ if(!Array.isArray(result.subject_question)){target.append(block('p','Desafio indisponível.','notice'),button('Atualizar',()=>loadSchool(subject),'primary'));return;}
  if(!window.pvSchoolV11?.validCredit(result.school_credit)){
-  content.append(block('p','Os créditos ainda não foram confirmados pelo servidor. Atualize para continuar.','notice'),button('Atualizar',()=>loadSchool(subject),'primary'));return;
+  target.append(block('p','Os créditos ainda não foram confirmados pelo servidor. Atualize para continuar.','notice'),button('Atualizar',()=>loadSchool(subject),'primary'));return;
  }
  if(stat.attempt===1&&result.school_credit.available===0){
-  content.append(block('h3','Você usou todos os seus créditos'),block('p','Novos créditos ficam disponíveis à meia-noite, no horário de Brasília. Você pode revisar as questões no painel Meu Desempenho ou terminar uma segunda tentativa pendente.'),button('Voltar ao mapa da escola',refreshSchool,'primary'));return;
+  target.append(block('h3','Você usou todos os seus créditos'),block('p','Novos créditos ficam disponíveis à meia-noite, no horário de Brasília. Você pode revisar as questões no painel Meu Desempenho ou terminar uma segunda tentativa pendente.'),button('Voltar ao mapa da escola',refreshSchool,'primary'));return;
  }
  renderQuestion(subject,stat.next_index,result.subject_question,stat.attempt);
 }
@@ -3190,8 +3203,20 @@ async function openMuseum(){
   museumController=window.pvMuseumV23.mount({root:content,modal,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session});
  }catch(error){session?.release();modal.classList.remove('cafe-expanded','museum-expanded');if(!modal.open)modal.showModal();content.replaceChildren(block('p','Não foi possível abrir o museu. Tente novamente.','notice'));}
 }
+async function openSchoolRoom(){
+ const version=++schoolOpenVersion;
+ const legacy=()=>{modal.classList.remove('cafe-expanded','school-expanded');if(!modal.open)modal.showModal();void refreshSchool();};
+ if(!window.pvSchoolV25||!window.pvCafeV21){legacy();return;}
+ const session=await window.pvCafeV21.prepareFullscreen?.();
+ if(version!==schoolOpenVersion){session?.release();return;}
+ try{
+  modal.classList.add('cafe-expanded','school-expanded');
+  if(!modal.open)modal.showModal();
+  schoolController=window.pvSchoolV25.mount({root:content,modal,paintAvatar:paintStudentPose,paintNpc:paintStudentPose,closeButton:byId('close'),controls:{install:installMovableStick,read:readAnalogStick,reset:resetAnalogStick},fullscreenSession:session,onStudy:()=>refreshSchool(),onStand:()=>{schoolRequest++;byId('dialogTitle').textContent='Escola';}});
+ }catch(error){session?.release();schoolController=null;legacy();}
+}
 function setRoomBackLabel(key) {
-  const interior = ['cafe','bank','museum'].includes(key);
+  const interior = ['cafe','bank','museum','school'].includes(key);
   modal.toggleAttribute('data-room-back',interior);
   byId('close').textContent = interior ? '← Voltar à vila' : 'Voltar';
 }
@@ -3199,6 +3224,7 @@ function show(key) {
   disposeCafe();
   disposeBank();
   disposeMuseum();
+  disposeSchool();
   setRoomBackLabel(key);
   window.pvAudio?.setScene(key==='school'?'escola':key==='arcade'?'fliperama':key==='cafe'?'cafe':'vila');
   disposeArcade();
@@ -3209,9 +3235,9 @@ function show(key) {
   if (key === 'cafe') { void openCafe(); return; }
   if (key === 'bank') { void openBank(); return; }
   if (key === 'museum') { void openMuseum(); return; }
+  if (key === 'school') { void openSchoolRoom(); return; }
   if (!modal.open) modal.showModal();
   const state = player();
-  if (key === 'school') { refreshSchool(); return; }
   if (key === 'arcade') { openArcade(); return; }
   if (key === 'square') { openSquare(); return; }
   if (key === 'antibullying') { openAntibullying(); return; }
@@ -3393,6 +3419,7 @@ function displayBills(section,balance,history,result,onBusy=()=>{}){
 }
 
 function renderQuestion(subject,index,[question,answers],attempt) {
+ const target=schoolContent();
   const options = block('div','','options');
   const feedback = block('p','','feedback');
   feedback.setAttribute('role','status');
@@ -3403,10 +3430,12 @@ function renderQuestion(subject,index,[question,answers],attempt) {
     options.append(button(label,async event=>{
       const selected = event.currentTarget;
       for (const option of options.children) option.disabled = true;
+      const controller=schoolController;controller?.setBusy(true);
+      const nav=[...target.querySelectorAll('button')].filter(b=>!options.contains(b)).map(b=>[b,b.disabled]);nav.forEach(([b])=>b.disabled=true);
       try {
         const result = await schoolApi(subject,'answer',index,choice,attempt);
-        if(!content.contains(options))return;
-        window.pvSchoolV11?.updateCredit(content,result.school_credit,schoolCreditCallbacks(subject));
+        if(!modal.open||!content.contains(target)||!target.contains(options))return;
+        window.pvSchoolV11?.updateCredit(target,result.school_credit,schoolCreditCallbacks(subject));
         selected.classList.add(result.correct ? 'correct' : 'incorrect');
         if (result.correct) {
           if (modal.open && Number(result.reward)>0) window.pvAudio?.coin();
@@ -3421,13 +3450,13 @@ function renderQuestion(subject,index,[question,answers],attempt) {
           result.subject_school.next_index===null ? 'Ver conclusão' : 'Próximo desafio';
         actions.append(button(nextLabel,()=>renderSubject(subject,result),'primary'));
       } catch (error) {
-        showError(feedback,error);
-        actions.replaceChildren(button('Atualizar desafio',()=>loadSchool(subject),'primary'));
-      }
+        if(modal.open&&content.contains(target)&&target.contains(options)){showError(feedback,error);
+        actions.replaceChildren(button('Atualizar desafio',()=>loadSchool(subject),'primary'));}
+      }finally{nav.forEach(([b,disabled])=>b.disabled=disabled);if(schoolController===controller)controller?.setBusy(false);}
     }));
   }
   if(attempt===2)chance.append(document.createTextNode(' · Não consome crédito'));
-  content.append(chance,block('h3',question),options,feedback,actions);
+  target.append(chance,block('h3',question),options,feedback,actions);
 }
 function overdueNotice(title,detail){
   const panel=block('section','','overdue-notice');
@@ -4801,6 +4830,7 @@ modal.addEventListener('close',()=>{
   if (!modal.open) disposeCafe();
   if (!modal.open) disposeBank();
   if (!modal.open) disposeMuseum();
+  if (!modal.open) disposeSchool();
   if (!modal.open) setRoomBackLabel(null);
   if (!modal.open) disposeArcade();
   if (!modal.open) disposeHouse();
